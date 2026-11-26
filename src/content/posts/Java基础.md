@@ -1567,7 +1567,7 @@ public class MybatisPlusConfig {
 
 
 
-## 课程分页查询-Controller
+## 课程分页查询-Controller 
 
 > **项目位置**
 >
