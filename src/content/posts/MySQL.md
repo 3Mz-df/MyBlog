@@ -188,3 +188,51 @@ DELIMITER ;
 - NOW()：当前时间。
 
 - NOT (OLD.salary <=> NEW.salary)：判断工资是否发生变化，也能处理工资为 NULL 的情况。
+
+
+
+
+创建一个名为 `proc_emp_cursor` 的存储过程，使用游标遍历员工表，将工资大于3000的员工编号和姓名输出。
+DELIMITER &&
+
+CREATE PROCEDURE proc_emp_cursor()
+BEGIN
+    DECLARE emp_id INT;
+    DECLARE emp_name VARCHAR(50);
+    DECLARE emp_salary DECIMAL(10,2);
+    DECLARE done INT DEFAULT 0;
+
+    DECLARE cur CURSOR FOR
+        SELECT id, name, salary FROM emp;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND
+        SET done = 1;
+
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO emp_id, emp_name, emp_salary;
+
+        IF done = 1 THEN
+            LEAVE read_loop;
+        END IF;
+
+        IF emp_salary > 3000 THEN
+            SELECT emp_id AS 员工编号, emp_name AS 姓名;
+        END IF;
+    END LOOP read_loop;
+
+    CLOSE cur;
+END&&
+
+DELIMITER ;
+
+- FETCH：每次取一名员工的数据。
+
+- NOT FOUND 处理程序：没有下一行时，把 done 设为 1。
+
+- IF done = 1：数据读完，退出循环。
+
+- IF emp_salary > 3000：符合条件才输出编号和姓名。
+
+注意：这里每位符合条件的员工会单独输出一个结果集。
