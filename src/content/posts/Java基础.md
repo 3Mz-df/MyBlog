@@ -1591,6 +1591,298 @@ public Result<PageResult<EduCourse>> page(
 - @ModelAttribute：把请求参数填进 CourseQueryDTO。例如地址中的 pageNum=1，对应 DTO 的 pageNum 属性。
 @Valid：检查 DTO 上设置的规则，例如页码不能小于 1。
 @ParameterObject：让接口文档把 DTO 中的字段展开，方便在 Knife4j 中分别填写页码、关键词等参数。
+
+
+
+
+--------------
+## 修改课程（名称简介）-DTO
+/**
+ * 修改课程的请求参数
+ */
+@Data
+public class CourseUpdateDTO {
+    //要修改的课程ID
+    @NotNull(message = "课程ID不能为空")
+    @Min(value = 1, message = "课程ID不能小于1")
+    private Long id;
+
+    //修改后的课程名称
+    @NotNull(message = "课程名称不能为空")
+    @Size(max = 100, message = "课程名称不能超过100个字符")
+    private String courseName;
+
+    //修改后的课程简介 允许清空
+    @Size(max = 1000, message = "课程简介不能超过1000个字符")
+    private String description;
+}
+
+- 它相当于一张“课程修改单”：包含要修改的课程ID、修改后的课程名称和简介。
+
+- 新增时由数据库生成 ID；修改时需要提供已有课程的 ID。 所以这里的 id 不设置默认值，必须由请求传入。
+
+
+
+
+## 修改课程-Service
+    //修改课程
+    void updateCourse(CourseUpdateDTO courseUpdateDTO);
+
+- CourseUpdateDTO courseUpdateDTO：接收“修改哪门课程、改成什么”的参数。
+
+- updateCourse：修改课程的方法名。
+
+- void：方法不返回数据，执行过程中有问题就抛异常。
+
+
+
+## 修改课程-实现
+// 修改课程基本信息
+@Override
+public void updateCourse(CourseUpdateDTO courseUpdateDTO) {
+
+    // 1. 确认课程存在，查不到会抛出“课程不存在”
+    this.getCourseDetail(courseUpdateDTO.getId());
+
+    // 2. 简介未传或传入null时，统一按清空处理
+    String description = courseUpdateDTO.getDescription();
+    if (description == null) {
+        description = "";
+    }
+
+    // 3. 指定修改哪条记录，以及哪些字段要更新
+    LambdaUpdateWrapper<EduCourse> wrapper = new LambdaUpdateWrapper<>();
+
+    wrapper.eq(EduCourse::getId, courseUpdateDTO.getId())
+            .set(EduCourse::getCourseName, courseUpdateDTO.getCourseName().trim())
+            .set(EduCourse::getDescription, description)
+            .set(EduCourse::getUpdateTime, LocalDateTime.now());
+
+    // 4. 执行数据库更新
+    boolean updated = this.update(wrapper);
+
+    if (!updated) {
+        throw new BizException("课程修改失败，请刷新后重试");
+    }
+}
+
+- LambdaUpdateWrapper，可以理解为一张“修改指令单”：
+.eq(...)：定位记录。这里要求课程 ID 等于传入的 ID。
+.set(...)：填写修改内容，例如名称改成什么、简介改成什么。
+this.update(wrapper)：把指令交给 MyBatis-Plus 执行。
+
+- boolean updated = this.update(wrapper);
+用布尔类型判断有没有更新记录，没有更新记录抛出异常。
+
+- wrapper的那段修改指令清单格式基本固定，根据实际情况修改即可。
+duCourse::getId：让 MyBatis-Plus 确定数据库中的 id 列。
+courseUpdateDTO.getId()：从请求参数对象中取出这次传来的 ID 值 2。
+
+
+
+
+## 修改课程-Controller
+ //修改课程
+    @PutMapping
+    public Result<Void> update(@Valid @RequestBody CourseUpdateDTO courseUpdateDTO){
+        eduCourseService.updateCourse(courseUpdateDTO);
+        return Result.success();
+    }
+----------------
+
+
+
+
+## 课程状态上下架-enums
+/**
+ * 课程状态（上下架）枚举类
+ */
+@Getter
+@AllArgsConstructor
+public enum CourseStatus {
+    //尚未上架的课程
+    DRAFT(0,"草稿"),
+    //已上架的课程
+    PUBLISHED(1,"上架"),
+    //已下架的课程
+    OFF_SHELF(2,"下架");
+    //数据库中保存的状态编号
+    private final int code;
+    //状态名称
+    private final String description;
+}
+
+- 枚举可以理解成：提前列好的一组固定选项。例如：
+CourseStatus.DRAFT.getCode();          // 得到 0
+CourseStatus.PUBLISHED.getCode();      // 得到 1
+CourseStatus.OFF_SHELF.getDescription(); // 得到“下架”
+
+
+
+
+## 课程状态上下架-Service
+    //课程状态 上架
+    void publishedCourse(Long id);
+    //课程状态 下架
+    void offShelfCourse(Long id);
+
+
+
+
+## 课程状态上下架-实现（上架）
+    //课程状态（上架）
+    @Override
+    public void publishedCourse(Long id){
+        //查询课程 不存在时在详情方法中抛出异常
+        EduCourse course = this.getCourseDetail(id);
+        Integer currentStatus = course.getStatus();
+
+        //检查是否有值
+        if (currentStatus == null){
+            throw new BizException("课程状态异常，无法上架");
+        }
+
+        //不允许重复上架
+        if (currentStatus == CourseStatus.PUBLISHED.getCode()){
+            throw new BizException("课程已上架，请勿重复操作");
+        }
+
+        //限定只有草稿或下架课程才能上架
+        if (currentStatus != CourseStatus.DRAFT.getCode() && currentStatus != CourseStatus.OFF_SHELF.getCode()){
+            throw new BizException("当前课程状态不允许上架");
+        }
+
+        //指定要更新的课程，并设置上架状态和修改时间
+        LambdaUpdateWrapper<EduCourse> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(EduCourse::getId,id)
+                .eq(EduCourse::getStatus,currentStatus)
+                .set(EduCourse::getStatus,CourseStatus.PUBLISHED.getCode())
+                .set(EduCourse::getUpdateTime,LocalDateTime.now());
+
+        //执行数据库更新
+        boolean updated = this.update(wrapper);
+        if (!updated){
+            throw new BizException("课程上架失败，请刷新后重试");
+        }
+    }
+
+- .eq(EduCourse::getStatus, currentStatus)
+意思是：数据库里的状态仍然等于刚查到的状态，才执行更新。 比如刚查到是草稿，但另一个请求已经把它上架了，这次更新就不会重复执行。
+
+- EduCourse course = this.getCourseDetail(id);
+直接调用本类的根据课程id查数据库方法（this 表示当前这个 Service 对象。这里相当于说：“调用我自己的 getCourseDetail 方法） 调用的这个方法里EduCourse course = getById（id）就会让mybatis-puls找到相对应id课程再把数据封装成EduCourse对象交给course引用
+
+- Integer currentStatus = course.getStatus();
+从对象里取出状态值，赋值给currentStatus变量
+这里的 getStatus() 是实体类通过 Lombok @Data 生成的 getter。它读取的是刚才查询得到的对象中的 status 属性，不会再次查询数据库。
+
+
+
+
+## 上架流程
+假设数据库里有一门课程：
+id：8
+courseName：Java基础
+status：0（草稿）
+
+前端发送课程 ID
+前端只需要告诉后端：“我要上架 ID 为 8 的课程。”不用传课程名称和新状态，因为“上架”这个操作已经说明要把状态改成 1。
+
+Controller 接收 ID，调用 Service
+Spring 把请求里的 ID 转成 Long 类型，Controller 接着执行：
+eduCourseService.publishedCourse(id);
+这次 id 的值是 8，相当于：
+eduCourseService.publishedCourse(8L);
+
+Service 查询这门课程
+进入上架方法：
+public void publishedCourse(Long id) {
+这里的参数 id 收到 8。然后执行：
+EduCourse course = this.getCourseDetail(id);
+Integer currentStatus = course.getStatus();
+从数据库查出 ID 为 8 的课程，用 course 引用这个课程对象。此时：
+course.getId()       → 8
+course.getStatus()   → 0
+currentStatus       → 0
+
+依次检查是否允许上架
+- if (currentStatus == null)
+// 0不是null，跳过这个异常
+- if (currentStatus == CourseStatus.PUBLISHED.getCode())
+// 0不等于1，还没上架，跳过这个异常
+- if (currentStatus != CourseStatus.DRAFT.getCode()
+        && currentStatus != CourseStatus.OFF_SHELF.getCode())
+// 相当于：0 != 0 && 0 != 2
+也就是：false && true，结果为false，跳过这个异常
+三个判断都没有抛出异常，程序继续往下执行。
+
+组装更新条件，再执行数据库更新
+wrapper条件清单
+找到：id = 8，并且当前 status = 0 的课程
+修改：status = 1，updateTime = 当前时间
+更新成功后：
+数据库中的 status：0 → 1
+updated：true
+所以 if (!updated) 不成立，不抛异常，Service 方法正常结束。
+
+回到 Controller，向前端返回成功
+Service 是 void，正常结束后，Controller 继续执行：
+return Result.success();
+
+
+
+
+## 课程状态上下架-实现（下架）
+    //课程状态（下架）
+    @Override
+    public void offShelfCourse(Long id){
+        //查询课程 不存在时在详情方法中抛出异常\
+        EduCourse course = this.getCourseDetail(id);
+        Integer currentStatus = course.getStatus();
+        if (currentStatus == null){
+            throw new BizException("课程状态异常，无法下架");
+        }
+        if (currentStatus == CourseStatus.OFF_SHELF.getCode()){
+            throw new BizException("课程已下架，请勿重复操作");
+        }
+        if (currentStatus != CourseStatus.PUBLISHED.getCode()){
+            throw new BizException("当前课程状态不允许下架");
+        }
+        LambdaUpdateWrapper<EduCourse> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(EduCourse::getId,id)
+                .eq(EduCourse::getStatus,currentStatus)
+                .set(EduCourse::getStatus,CourseStatus.OFF_SHELF.getCode())
+                .set(EduCourse::getUpdateTime,LocalDateTime.now());
+
+        boolean updated = this.update(wrapper);
+        if (!updated){
+            throw new BizException("课程下架失败，请刷新后重试");
+        }
+    }
+
+- 与上架同理
+
+
+
+
+## 课程状态上下架-Controller
+    //课程状态上下架
+    //上架
+    @PutMapping("/{id}/pulish")
+    public Result<Void> publish(@PathVariable("id") Long id) {
+        eduCourseService.publishedCourse(id);
+        return Result.success();
+    }
+    //下架
+    @PutMapping("/{id}/offShelf")
+    public Result<Void> offShelf(@PathVariable("id") Long id) {
+        eduCourseService.offShelfCourse(id);
+        return Result.success();
+    }
+
+- @PathVariable("id") Long id
+它会把地址中 {id} 位置的 8 取出来，转换成 Long，交给参数 id。因此，这里不用再通过 JSON 请求体传课程 ID。
+Controller 调用 Service，业务正常执行完，就返回 Result.success()；如果 Service 抛出业务异常，则由全局异常处理器返回错误提示。
 -------------------------------------------------------------------------------------------
 ## 前端
 
