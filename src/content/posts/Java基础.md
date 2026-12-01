@@ -1883,6 +1883,196 @@ return Result.success();
 - @PathVariable("id") Long id
 它会把地址中 {id} 位置的 8 取出来，转换成 Long，交给参数 id。因此，这里不用再通过 JSON 请求体传课程 ID。
 Controller 调用 Service，业务正常执行完，就返回 Result.success()；如果 Service 抛出业务异常，则由全局异常处理器返回错误提示。
+
+
+
+
+## 删除课程-Service
+    //删除课程
+    void deleteCourse(Long id) {
+    }
+
+
+
+
+## 删除课程-实现
+    //删除课程
+    @Override
+    public void deleteCourse(Long id){
+        //查询课程 不存在时在详情方法中抛出异常
+        EduCourse course = this.getCourseDetail(id);
+        Integer currentStatus = course.getStatus();
+
+        //检查课程状态
+        if (currentStatus == null){
+            throw new BizException("课程状态异常，无法删除");
+        }
+        //删除上架课程时抛异常提醒下架
+        if (currentStatus == CourseStatus.PUBLISHED.getCode()){
+            throw new BizException("请先下架课程再进行删除操作");
+        }
+        //只允许删除下架课程和草稿
+        if(currentStatus != CourseStatus.OFF_SHELF.getCode() && currentStatus != CourseStatus.DRAFT.getCode()){
+            throw new BizException("当前课程状态不允许删除");
+        }
+        //设置删除条件：ID匹配，状态任然和查询时一致
+        LambdaQueryWrapper<EduCourse> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(EduCourse::getId, id)
+                .eq(EduCourse::getStatus, currentStatus);
+        //执行删除
+        boolean deleted = this.remove(wrapper);
+        if (!deleted){
+            throw new BizException("课程删除失败，请刷新后重试");
+        }
+    }
+
+- LambdaUpdateWrapper 还需要通过 .set(...) 描述**“字段要改成什么值”**；删除不需要设置新值，所以复用现有的条件构造器就够用了
+
+- boolean removed = this.remove(wrapper);
+remove 是 MyBatis-Plus 提供的删除方法。`wrapper` 负责描述“删除哪条记录”，`remove` 负责真正执行删除，结果交给 removed。
+
+- 加上状态条件，是为了避免查询后课程被其他请求上架，却仍然被删除。
+
+
+
+
+## 删除课程-Controller
+   //删除课程
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable("id") Long id) {
+        eduCourseService.deleteCourse(id);
+        return Result.success();
+    }
+
+
+
+
+-------------------------
+## 课程套餐管理-建表
+CREATE TABLE edu_package (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '套餐ID',
+    package_name VARCHAR(100) NOT NULL COMMENT '套餐名称',
+    description VARCHAR(1000) DEFAULT NULL COMMENT '套餐简介',
+    price DECIMAL(10, 2) NOT NULL DEFAULT 0.00 COMMENT '套餐价格',
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '状态：0草稿，1上架，2下架',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COMMENT = '课程套餐表';
+
+
+
+
+## 课程套餐管理-实体类entity
+/**
+ * 课程套餐实体类
+ */
+@Data
+@TableName("edu_package")
+public class EduPackage {
+    //套餐ID
+    @TableId(type = IdType.AUTO)
+    private Long id;
+    //套餐名称
+    private String packageName;
+    //套餐简介
+    private String description;
+    //套餐价格
+    private BigDecimal price;
+    //套餐状态
+    private Integer status;
+    //创建时间
+    private LocalDateTime createTime;
+    //更新时间
+    private LocalDateTime updateTime;
+}
+
+- private BigDecimal price;
+BigDecimal 用来表示精确的十进制数，与数据库的 DECIMAL(10, 2) 对应。以后在 Java 中给价格赋值，可以这样写：
+EduPackage eduPackage = new EduPackage();
+eduPackage.setPrice(new BigDecimal("199.00"));
+
+
+
+
+## 课程套餐管理-Mapper 数据库接口
+/**
+ * 课程套餐数据库操作接口
+ */
+public interface EduPackageMapper extends BaseMapper<EduPackage> {
+}
+
+-  extends BaseMapper
+继承 MyBatis-Plus 提供的新增、查询、修改、删除等基础方法。
+
+- <EduPackage>
+指定这些方法操作的是套餐实体，框架再通过实体上的 @TableName("edu_package") 找到对应的数据库表。
+
+- 启动类已经配置：
+@MapperScan("com.eams.course.mapper")
+所以放在这个包下的套餐 Mapper 会被扫描到。
+
+
+
+
+## 课程套餐管理-Service (架子)
+/**
+ * 课程套餐业务接口
+ */
+public interface EduPackageService extends IService<EduPackage> {
+}
+
+
+
+
+## 课程套餐管理-实现 （架子）
+/**
+ * 课程套餐业务实现
+ */
+@Service
+public class EduPackageServiceImpl extends ServiceImpl<EduPackageMapper, EduPackage> implements EduPackageService {
+}
+
+
+
+
+## 课程套餐管理-新增套餐-DTO
+/**
+ * 新增课程套餐的请求参数
+ */
+@Data
+public class PackageAddDTO {
+    //套餐名称
+    @NotBlank(message = "套餐名称不能为空")
+    @Size(max = 100, message = "套餐名称不能超过100个字符")
+    private String packageName;
+
+    //套餐简介
+    @Size(max = 1000, message = "套餐简介不能超过1000个字符")
+    private String description;
+
+    //套餐价格
+    @NotNull(message = "套餐价格不能为空")
+    @DecimalMin(value = "0.00", message = "套餐价格不能小于0.00")
+    @Digits(integer = 8, fraction = 2, message = "套餐价格整数部分最多8位，小数部分最多2位")
+    private BigDecimal price;
+}
+
+
+
+
+## 课程套餐管理-新增套餐-Service
+//新增套餐
+    Long addPackage(PackageAddDTO packageAddDTO);
+
+
+
+
+## 课程套餐管理-新增套餐-实现
+
 -------------------------------------------------------------------------------------------
 ## 前端
 
@@ -1900,7 +2090,7 @@ https://github.com/soybeanjs/soybean-admin/releases/tag/v2.3.0
 终端下好前端工程需要的依赖 npx pnpm@12.10.1 install
 启动服务器 
 1. 保持 MySQL、Nacos、EamsSystemApplication（8084）、EamsCourseApplication（8085）运行。
-2. 在前端目录运行下面的开发命令，访问终端实际显示的端口。当前本机可用地址为 http://localhost:9528/，默认端口是 9527，被占用时会递增。
+2. 在前端目录运行下面的开发命令，访问终端实际显示的端口.默认端口是 9527，被占用时会递增。
 3. 用数据库中已有账号登录。本轮验证使用 zhangsan，密码沿用你的现有测试密码，未修改该账号资料或密码。
 powershell运行：
 cd D:\Project1\eams-parent\eams-web
