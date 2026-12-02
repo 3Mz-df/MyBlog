@@ -2072,7 +2072,279 @@ public class PackageAddDTO {
 
 
 ## 课程套餐管理-新增套餐-实现
+/**
+ * 课程套餐业务实现
+ */
+@Service
+public class EduPackageServiceImpl extends ServiceImpl<EduPackageMapper, EduPackage> implements EduPackageService {
+@Override
+    public Long addPackage(PackageAddDTO packageAddDTO) {
+    //创建套餐实体 接收请求参数中的数据
+    EduPackage eduPackage = new EduPackage();
+    eduPackage.setPackageName(packageAddDTO.getPackageName().trim());
+    eduPackage.setDescription(packageAddDTO.getDescription().trim());
+    eduPackage.setPrice(packageAddDTO.getPrice());
+    //新增套餐默认为草稿
+    eduPackage.setStatus(0);
+    //保存到数据库
+    boolean saved = this.save(eduPackage);
+    if (!saved) {
+        throw new BizException("套餐添加失败,请稍后再试");
+    }
+    return eduPackage.getId();
+    }
 
+- 整体流程 
+DTO 接收的数据
+    ↓
+复制到 EduPackage 对象
+    ↓
+设置草稿状态
+    ↓
+save 插入数据库，数据库生成 ID
+    ↓
+MyBatis-Plus 将 ID 回填到对象
+    ↓
+getId() 取出并返回
+
+- .trim()
+去掉字符串首尾的空格，确保数据库中的数据是干净的。
+
+
+
+
+## 课程套餐管理-新增套餐-Controller
+/**
+ * 课程套餐接口
+ */
+@RestController
+@RequestMapping("/package")
+public class PackageController {
+    private final EduPackageService eduPackageService;
+    //注入业务对象
+    public PackageController(EduPackageService eduPackageService){
+        this.eduPackageService = eduPackageService;
+    }
+    //新增套餐
+    @PostMapping
+    public Result<Long> add(@Valid @RequestBody PackageAddDTO packageAddDTO){
+        Long packageId = eduPackageService.addPackage(packageAddDTO);
+        return Result.success(packageId);
+    }
+}
+
+- @RequestBody 把 JSON 请求体转换为 DTO，`@Valid` 检查 DTO 上的名称、价格等校验规则；通过后才进入新增方法。
+
+- 关于构造方法注入对象
+Spring 负责创建对象，再把 Controller 需要的 Service 对象传进构造方法。 这叫“构造方法注入”。
+
+
+
+
+## 课程套餐管理-根据id查询套餐详情-Service
+  //根据ID查询套餐详情
+    EduPackage getPackageDetail(Long id);
+
+
+
+
+## 课程套餐管理-根据id查询套餐详情-实现
+   //根据ID查询套餐详情
+    @Override
+    public EduPackage getPackageDetail(Long id) {
+        //根据主键查询套餐
+        EduPackage eduPackage = this.getById(id);
+        if (eduPackage == null){
+            throw new BizException(ResultCode.NOT_FOUND, "套餐不存在");
+        }
+        return eduPackage;
+    }
+
+- BizException 提供了多种构造方法，传入不同参数，就会调用对应的构造方法，这叫构造方法重载。
+
+- 新增套餐失败：
+只传提示文字
+throw new BizException("套餐添加失败，请稍后再试");
+它调用这个构造方法：
+public BizException(String message) {
+    this(600, message);
+}
+所以异常里保存的是：
+code：600
+message：套餐添加失败，请稍后再试
+
+- 查询不到套餐：
+指定错误类别和提示文字
+throw new BizException(ResultCode.NOT_FOUND, "套餐不存在");
+它调用另一个构造方法：
+public BizException(ResultCode resultCode, String message) {
+    this(resultCode.getCode(), message);
+}
+枚举里定义了：
+NOT_FOUND(404, "请求的资源不存在")
+因此 resultCode.getCode() 取出 404，提示文字则使用你传入的“套餐不存在”。
+全局异常处理器接住后，返回的 JSON 核心内容就是：
+{
+  "code": 404,
+  "message": "套餐不存在",
+  "data": null
+}
+查询时也可以只写 new BizException("套餐不存在")，但那样返回的就是 600。 我们明确知道是“目标记录不存在”，所以指定 NOT_FOUND，让前端能区分失败原因。
+
+
+
+
+## 课程套餐管理-根据id查询套餐详情-Controller
+// 根据ID查询套餐详情
+@GetMapping("/{id}")
+public Result<EduPackage> detail(@PathVariable("id") Long id) {
+    // 调用业务方法，获取套餐对象
+    EduPackage eduPackage = eduPackageService.getPackageDetail(id);
+
+    // 将套餐对象放进响应的data中
+    return Result.success(eduPackage);
+}
+
+- `@PathVariable("id")` 会把它取出来交给参数 id，不需要 JSON 请求体。
+
+
+
+
+
+
+
+## 课程套餐管理-套餐分页查询-DTO
+package com.eams.course.dto;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+/**
+ * 套餐分页查询参数
+ */
+@Data
+public class PackageQueryDTO {
+
+    // 页码，不传时默认查询第一页
+    @NotNull(message = "页码不能为空")
+    @Min(value = 1, message = "页码不能小于1")
+    private Long pageNum = 1L;
+
+    // 每页条数，不传时默认查询10条
+    @NotNull(message = "每页条数不能为空")
+    @Min(value = 1, message = "每页条数不能小于1")
+    @Max(value = 100, message = "每页条数不能超过100")
+    private Long pageSize = 10L;
+
+    // 套餐名称关键词，允许不传
+    @Size(max = 100, message = "关键词不能超过100个字符")
+    private String keyword;
+
+    // 套餐状态：0草稿，1上架，2下架，允许不传
+    @Min(value = 0, message = "套餐状态只能为0、1或2")
+    @Max(value = 2, message = "套餐状态只能为0、1或2")
+    private Integer status;
+}
+
+
+
+
+## 课程套餐管理-套餐分页查询-Service
+    //套餐分页查询
+    PageResult<EduPackage> pageQuery(PackageQueryDTO packageQueryDTO);
+
+
+
+
+## 课程套餐管理-套餐分页查询-实现
+// 套餐分页查询
+@Override
+public PageResult<EduPackage> pageQuery(PackageQueryDTO packageQueryDTO) {
+    // 创建分页对象，设置页码和每页条数
+    Page<EduPackage> page = new Page<>(
+            packageQueryDTO.getPageNum(),
+            packageQueryDTO.getPageSize()
+    );
+
+    // 创建查询条件
+    LambdaQueryWrapper<EduPackage> wrapper = new LambdaQueryWrapper<>();
+
+    // 传入有效关键词时，根据套餐名称模糊查询
+    String keyword = packageQueryDTO.getKeyword();
+    if (keyword != null && !keyword.isBlank()) {
+        wrapper.like(EduPackage::getPackageName, keyword.trim());
+    }
+
+    // 传入状态时，按状态精确筛选
+    if (packageQueryDTO.getStatus() != null) {
+        wrapper.eq(EduPackage::getStatus, packageQueryDTO.getStatus());
+    }
+
+    // 按ID倒序排列，新套餐显示在前面
+    wrapper.orderByDesc(EduPackage::getId);
+
+    // 执行分页查询，查询结果会放进page对象
+    this.page(page, wrapper);
+
+    // 转换为项目统一的分页返回格式
+    return PageResult.of(
+            page.getCurrent(),
+            page.getSize(),
+            page.getTotal(),
+            page.getRecords()
+    );
+}
+
+- PageResult.of(...)
+把页码、每页条数、总数和当前页数据，整理成项目统一的返回格式。
+
+- 关于wrapper的条件添加
+ wrapper.eq（1，2） 1指定要筛选的数据库字段 2取出请求传来的参数
+
+- EduPackage::getStatus
+方法引用。MyBatis-Plus 根据它识别出实体属性 status，再通过实体映射找到数据库字段 status。
+
+- 关于返回
+4 个 getter，分别从 page 对象里取出 4 项查询结果。`PageResult.of(...)` 再把它们装成项目统一的分页响应对象。
+
+- of方法
+PageResult 类里自己定义的方法
+内部负责：
+1. 创建一个 PageResult 对象。
+2. 把传进来的四项数据保存进去。
+3. 根据总数和每页条数计算总页数。
+4. 返回这个对象。
+所以你这段代码：
+MyBatis-Plus 的 page 里取出查询结果，交给 of 组装成 PageResult，再返回给调用者。
+
+
+
+
+## 课程套餐管理-套餐分页查询-Controller
+// 套餐分页查询
+@GetMapping("/page")
+public Result<PageResult<EduPackage>> page(
+        @Valid @ModelAttribute @ParameterObject PackageQueryDTO packageQueryDTO) {
+
+    // 调用业务方法，获取分页结果
+    PageResult<EduPackage> pageResult =
+            eduPackageService.pageQuery(packageQueryDTO);
+
+    // 将分页结果放进响应的data中
+    return Result.success(pageResult);
+}
+
+- @ModelAttribute
+把网址中的查询参数装进 DTO。
+
+- @Valid
+检查页码、每页条数、状态等参数是否合法。
+
+- @ParameterObject
+让 Knife4j 将 DTO 属性展示为独立查询参数
 -------------------------------------------------------------------------------------------
 ## 前端
 
