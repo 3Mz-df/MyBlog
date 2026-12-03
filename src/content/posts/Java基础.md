@@ -1242,7 +1242,6 @@ http://localhost:8085/course/list
 这一步是让 Controller 拿到课程 Service 对象，后面才能调用它的业务方法。 这种写法叫 “构造方法注入”
 创建 Controller 对象时，会执行这个方法。
 括号里的参数表示：创建这个 Controller 时，需要传进来一个课程 Service 对象。
-
 this.eduCourseService = eduCourseService;
 右边是传进来的也就是构造方法收到的参数，左边的是当前Controller对象里的成员变量。这行代码的作用也就是把传入的课程Service对象赋值给当前Controller对象的成员变量存着，也就是传到eduCourseService成员变量里（前面private final声明的那个）。
 tips：
@@ -1251,7 +1250,8 @@ tips：
 使用之前保存的 Service 对象，查询课程列表
 eduCourseService.list();
 
-------------------------------------
+
+
 ## 新增课程-接收新增数据的对象 DTO
 
 > **项目位置**
@@ -1597,6 +1597,11 @@ public Result<PageResult<EduCourse>> page(
 
 --------------
 ## 修改课程（名称简介）-DTO
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/CourseUpdateDTO.java`：修改课程的请求参数类 `CourseUpdateDTO`；课程 ID、修改后的名称和简介，以及参数校验注解写在这里。
+
 /**
  * 修改课程的请求参数
  */
@@ -1625,6 +1630,11 @@ public class CourseUpdateDTO {
 
 
 ## 修改课程-Service
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduCourseService.java`：课程业务接口，在这里声明 `void updateCourse(CourseUpdateDTO courseUpdateDTO)`。
+
     //修改课程
     void updateCourse(CourseUpdateDTO courseUpdateDTO);
 
@@ -1637,6 +1647,12 @@ public class CourseUpdateDTO {
 
 
 ## 修改课程-实现
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduCourseServiceImpl.java`：`updateCourse(...)` 方法：确认课程存在、处理简介、组装更新条件并执行修改。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/CourseUpdateDTO.java`：方法接收的课程修改参数对象。
+
 // 修改课程基本信息
 @Override
 public void updateCourse(CourseUpdateDTO courseUpdateDTO) {
@@ -1682,6 +1698,11 @@ courseUpdateDTO.getId()：从请求参数对象中取出这次传来的 ID 值 2
 
 
 ## 修改课程-Controller
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/CourseController.java`：`update(...)` 方法；类上的 `/course` 与方法上的 `@PutMapping` 对应 `PUT /course`。
+
  //修改课程
     @PutMapping
     public Result<Void> update(@Valid @RequestBody CourseUpdateDTO courseUpdateDTO){
@@ -1694,6 +1715,11 @@ courseUpdateDTO.getId()：从请求参数对象中取出这次传来的 ID 值 2
 
 
 ## 课程状态上下架-enums
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/enums/CourseStatus.java`：课程状态枚举 `CourseStatus`，定义 `DRAFT`、`PUBLISHED`、`OFF_SHELF` 及对应的编号和说明。
+
 /**
  * 课程状态（上下架）枚举类
  */
@@ -1721,6 +1747,11 @@ CourseStatus.OFF_SHELF.getDescription(); // 得到“下架”
 
 
 ## 课程状态上下架-Service
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduCourseService.java`：课程业务接口，在这里声明 `publishedCourse(Long id)` 和 `offShelfCourse(Long id)`。
+
     //课程状态 上架
     void publishedCourse(Long id);
     //课程状态 下架
@@ -1730,6 +1761,12 @@ CourseStatus.OFF_SHELF.getDescription(); // 得到“下架”
 
 
 ## 课程状态上下架-实现（上架）
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduCourseServiceImpl.java`：`publishedCourse(...)` 方法；查询课程、检查当前状态、更新上架状态和修改时间。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/enums/CourseStatus.java`：上架判断和更新使用的课程状态枚举。
+
     //课程状态（上架）
     @Override
     public void publishedCourse(Long id){
@@ -1780,6 +1817,13 @@ CourseStatus.OFF_SHELF.getDescription(); // 得到“下架”
 
 
 ## 上架流程
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/CourseController.java`：流程入口 `publish(...)`，接收课程 ID 后调用 `eduCourseService.publishedCourse(id)`。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduCourseServiceImpl.java`：流程中的 `publishedCourse(...)` 和 `getCourseDetail(...)`；查询课程、检查状态并执行更新。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/entity/EduCourse.java`：流程中课程对象的 `id`、`courseName`、`status` 等字段定义在这里。
+
 假设数据库里有一门课程：
 id：8
 courseName：Java基础
@@ -1833,6 +1877,12 @@ return Result.success();
 
 
 ## 课程状态上下架-实现（下架）
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduCourseServiceImpl.java`：`offShelfCourse(...)` 方法；检查课程状态并更新为下架。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/enums/CourseStatus.java`：下架判断使用 `PUBLISHED` 和 `OFF_SHELF` 状态。
+
     //课程状态（下架）
     @Override
     public void offShelfCourse(Long id){
@@ -1866,6 +1916,11 @@ return Result.success();
 
 
 ## 课程状态上下架-Controller
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/CourseController.java`：`publish(...)` 和 `offShelf(...)` 两个方法，分别调用课程上架、下架业务。
+
     //课程状态上下架
     //上架
     @PutMapping("/{id}/pulish")
@@ -1888,6 +1943,11 @@ Controller 调用 Service，业务正常执行完，就返回 Result.success()�
 
 
 ## 删除课程-Service
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduCourseService.java`：课程业务接口，在这里声明 `void deleteCourse(Long id)`。
+
     //删除课程
     void deleteCourse(Long id) {
     }
@@ -1896,6 +1956,12 @@ Controller 调用 Service，业务正常执行完，就返回 Result.success()�
 
 
 ## 删除课程-实现
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduCourseServiceImpl.java`：`deleteCourse(...)` 方法；查询课程、检查状态，使用条件构造器执行删除。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/enums/CourseStatus.java`：删除前检查草稿、上架和下架状态时使用的枚举。
+
     //删除课程
     @Override
     public void deleteCourse(Long id){
@@ -1937,6 +2003,11 @@ remove 是 MyBatis-Plus 提供的删除方法。`wrapper` 负责描述“删除�
 
 
 ## 删除课程-Controller
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/CourseController.java`：`delete(...)` 方法；`@DeleteMapping("/{id}")` 结合类上的 `/course`，对应 `DELETE /course/{id}`。
+
    //删除课程
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable("id") Long id) {
@@ -1949,6 +2020,13 @@ remove 是 MyBatis-Plus 提供的删除方法。`wrapper` 负责描述“删除�
 
 -------------------------
 ## 课程套餐管理-建表
+
+> **项目位置**
+>
+> - 数据库 `eams` → `edu_package` 表：本节建表 SQL 在数据库客户端的 SQL 控制台中执行。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/entity/EduPackage.java`：套餐表对应的 Java 实体，通过 `@TableName("edu_package")` 建立映射。
+> - `/eams-parent/eams-modules/eams-course/src/main/resources/application.yml`：课程服务的数据库连接配置在 `spring.datasource` 下。
+
 CREATE TABLE edu_package (
     id BIGINT NOT NULL AUTO_INCREMENT COMMENT '套餐ID',
     package_name VARCHAR(100) NOT NULL COMMENT '套餐名称',
@@ -1967,6 +2045,11 @@ CREATE TABLE edu_package (
 
 
 ## 课程套餐管理-实体类entity
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/entity/EduPackage.java`：课程套餐实体 `EduPackage`，包含套餐 ID、名称、简介、价格、状态及时间字段。
+
 /**
  * 课程套餐实体类
  */
@@ -1999,6 +2082,12 @@ eduPackage.setPrice(new BigDecimal("199.00"));
 
 
 ## 课程套餐管理-Mapper 数据库接口
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/mapper/EduPackageMapper.java`：套餐数据库操作接口 `EduPackageMapper`，继承 `BaseMapper<EduPackage>`。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/EamsCourseApplication.java`：启动类上的 `@MapperScan("com.eams.course.mapper")` 扫描套餐 Mapper 所在的包。
+
 /**
  * 课程套餐数据库操作接口
  */
@@ -2019,6 +2108,11 @@ public interface EduPackageMapper extends BaseMapper<EduPackage> {
 
 
 ## 课程套餐管理-Service (架子)
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduPackageService.java`：套餐业务接口 `EduPackageService`，继承 `IService<EduPackage>`；后续新增、详情、分页和修改方法也在这里声明。
+
 /**
  * 课程套餐业务接口
  */
@@ -2029,6 +2123,11 @@ public interface EduPackageService extends IService<EduPackage> {
 
 
 ## 课程套餐管理-实现 （架子）
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduPackageServiceImpl.java`：套餐业务实现类 `EduPackageServiceImpl`，继承 `ServiceImpl<EduPackageMapper, EduPackage>` 并实现 `EduPackageService`。
+
 /**
  * 课程套餐业务实现
  */
@@ -2040,6 +2139,11 @@ public class EduPackageServiceImpl extends ServiceImpl<EduPackageMapper, EduPack
 
 
 ## 课程套餐管理-新增套餐-DTO
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/PackageAddDTO.java`：新增套餐的请求参数类 `PackageAddDTO`；名称、简介、价格及校验规则写在这里。
+
 /**
  * 新增课程套餐的请求参数
  */
@@ -2065,6 +2169,11 @@ public class PackageAddDTO {
 
 
 ## 课程套餐管理-新增套餐-Service
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduPackageService.java`：套餐业务接口，在这里声明 `Long addPackage(PackageAddDTO packageAddDTO)`。
+
 //新增套餐
     Long addPackage(PackageAddDTO packageAddDTO);
 
@@ -2072,6 +2181,12 @@ public class PackageAddDTO {
 
 
 ## 课程套餐管理-新增套餐-实现
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduPackageServiceImpl.java`：`addPackage(...)` 方法；组装套餐实体、设置草稿状态、保存并返回生成的 ID。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/entity/EduPackage.java`：方法中 `new EduPackage()` 创建的套餐实体。
+
 /**
  * 课程套餐业务实现
  */
@@ -2114,6 +2229,12 @@ getId() 取出并返回
 
 
 ## 课程套餐管理-新增套餐-Controller
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/PackageController.java`：套餐接口类 `PackageController` 的构造方法和 `add(...)` 方法；新增入口为 `POST /package`。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/PackageAddDTO.java`：`@RequestBody` 接收、`@Valid` 校验的新增套餐参数。
+
 /**
  * 课程套餐接口
  */
@@ -2142,6 +2263,11 @@ Spring 负责创建对象，再把 Controller 需要的 Service 对象传进构�
 
 
 ## 课程套餐管理-根据id查询套餐详情-Service
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduPackageService.java`：套餐业务接口，在这里声明 `EduPackage getPackageDetail(Long id)`。
+
   //根据ID查询套餐详情
     EduPackage getPackageDetail(Long id);
 
@@ -2149,6 +2275,13 @@ Spring 负责创建对象，再把 Controller 需要的 Service 对象传进构�
 
 
 ## 课程套餐管理-根据id查询套餐详情-实现
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduPackageServiceImpl.java`：`getPackageDetail(...)` 方法；按主键查询套餐，查不到时抛出业务异常。
+> - `/eams-parent/eams-common/src/main/java/com/eams/common/exception/BizException.java`：本节对照的业务异常构造方法定义在这里。
+> - `/eams-parent/eams-common/src/main/java/com/eams/common/enums/ResultCode.java`：`NOT_FOUND` 等响应码枚举定义在这里。
+
    //根据ID查询套餐详情
     @Override
     public EduPackage getPackageDetail(Long id) {
@@ -2195,6 +2328,11 @@ NOT_FOUND(404, "请求的资源不存在")
 
 
 ## 课程套餐管理-根据id查询套餐详情-Controller
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/PackageController.java`：`detail(...)` 方法；`@GetMapping("/{id}")` 结合类上的 `/package`，对应 `GET /package/{id}`。
+
 // 根据ID查询套餐详情
 @GetMapping("/{id}")
 public Result<EduPackage> detail(@PathVariable("id") Long id) {
@@ -2214,6 +2352,11 @@ public Result<EduPackage> detail(@PathVariable("id") Long id) {
 
 
 ## 课程套餐管理-套餐分页查询-DTO
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/PackageQueryDTO.java`：套餐分页查询参数类 `PackageQueryDTO`，包含页码、每页条数、关键词、状态及校验规则。
+
 package com.eams.course.dto;
 
 import jakarta.validation.constraints.Max;
@@ -2253,6 +2396,11 @@ public class PackageQueryDTO {
 
 
 ## 课程套餐管理-套餐分页查询-Service
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduPackageService.java`：套餐业务接口，在这里声明 `PageResult<EduPackage> pageQuery(PackageQueryDTO packageQueryDTO)`。
+
     //套餐分页查询
     PageResult<EduPackage> pageQuery(PackageQueryDTO packageQueryDTO);
 
@@ -2260,6 +2408,12 @@ public class PackageQueryDTO {
 
 
 ## 课程套餐管理-套餐分页查询-实现
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduPackageServiceImpl.java`：`pageQuery(...)` 方法；创建分页对象、添加名称和状态条件、执行查询并返回分页结果。
+> - `/eams-parent/eams-common/src/main/java/com/eams/common/api/PageResult.java`：本节调用的 `PageResult.of(...)` 定义在这里，用于封装页码、条数、总数和列表。
+
 // 套餐分页查询
 @Override
 public PageResult<EduPackage> pageQuery(PackageQueryDTO packageQueryDTO) {
@@ -2324,6 +2478,12 @@ MyBatis-Plus 的 page 里取出查询结果，交给 of 组装成 PageResult，�
 
 
 ## 课程套餐管理-套餐分页查询-Controller
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/PackageController.java`：`page(...)` 方法；`@GetMapping("/page")` 结合类上的 `/package`，对应 `GET /package/page`。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/PackageQueryDTO.java`：`@ModelAttribute` 接收并由 `@Valid` 校验的分页查询参数。
+
 // 套餐分页查询
 @GetMapping("/page")
 public Result<PageResult<EduPackage>> page(
@@ -2351,7 +2511,14 @@ public Result<PageResult<EduPackage>> page(
 
 
 
-## 课程套餐管理-套餐修改-DTO
+
+
+## 课程套餐管理-套餐信息修改-DTO
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/PackageUpdateDTO.java`：修改套餐的请求参数类 `PackageUpdateDTO`；套餐 ID、名称、简介、价格及校验规则写在这里。
+
 /**
  * 修改课程套餐的请求参数
  */
@@ -2378,14 +2545,25 @@ public class PackageUpdataDTO {
 
 
 
-## 课程套餐管理-套餐修改-Service
+## 课程套餐管理-套餐信息修改-Service
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/EduPackageService.java`：套餐业务接口，在这里声明 `void updatePackage(PackageUpdateDTO packageUpdateDTO)`。
+
    //套餐修改
     void updatePackage(PackageUpdateDTO packageUpdateDTO);
 
 
 
 
-## 课程套餐管理-套餐修改-实现
+## 课程套餐管理-套餐信息修改-实现
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/service/impl/EduPackageServiceImpl.java`：`updatePackage(...)` 方法；确认套餐存在、处理简介、设置更新字段并执行修改。
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/dto/PackageUpdateDTO.java`：本次修改接收的请求参数对象。
+
 /**
  * 修改套餐
  */
@@ -2419,7 +2597,12 @@ public void updatePackage(PackageUpdateDTO packageUpdateDTO) {
 
 
 
-## 课程套餐管理-套餐修改-Controller
+## 课程套餐管理-套餐信息修改-Controller
+
+> **项目位置**
+>
+> - `/eams-parent/eams-modules/eams-course/src/main/java/com/eams/course/controller/PackageController.java`：`update(...)` 方法；类上的 `/package` 与方法上的 `@PutMapping` 对应 `PUT /package`。
+
     @PutMapping
     public Result<Void> update(@Valid @RequestBody PackageUpdateDTO packageUpdateDTO){
         eduPackageService.updatePackage(packageUpdateDTO);
@@ -2429,7 +2612,165 @@ public void updatePackage(PackageUpdateDTO packageUpdateDTO) {
 
 
 
-## 
+
+
+
+
+## 课程套餐管理-套餐状态修改-DTO
+/**
+ * 套餐状态枚举
+ */
+@Getter
+@AllArgsConstructor
+public enum PackageStatus {
+    //尚未上架
+    DRAFT(0, "草稿"),
+    //已上架
+    PUBLISHED(1, "已上架"),
+    //已下架
+    OFF_SHELF(2, "已下架");
+    //数据库存储的状态编号
+    private final int code;
+    //状态名称
+    private final String description;
+}
+
+
+
+
+## 课程套餐管理-套餐状态修改-上架-Service
+    /**
+     * 上架套餐
+     * @param id
+     */
+    void publishPackage(Long id);
+
+
+
+
+## 课程套餐管理-套餐状态修改-上架-实现
+    /**
+     * 上架套餐
+     * @param id
+     */
+    @Override
+    public void publishPackage(Long id) {
+        //确认套餐存在
+        EduPackage eduPackage = this.getPackageDetail(id);
+        Integer currentStatus = eduPackage.getStatus();
+        //检查状态
+        if (currentStatus == null) {
+            throw new BizException("套餐状态异常，无法上架");
+        }
+        //不允许重复上架
+        if (currentStatus == PackageStatus.PUBLISHED.getCode()){
+            throw new BizException("套餐已上架，请勿重复操作");
+        }
+        //只允许草稿或下架状态套餐上架
+        if (currentStatus != PackageStatus.DRAFT.getCode() && currentStatus != PackageStatus.OFF_SHELF.getCode()){
+            throw new BizException("当前套餐状态不允许上架");
+        }
+        //指定要修改的套餐，要更新的字段
+        LambdaUpdateWrapper<EduPackage> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(EduPackage::getId, id)
+                .eq(EduPackage::getStatus, currentStatus)
+                .set(EduPackage::getStatus, PackageStatus.PUBLISHED.getCode())
+                .set(EduPackage::getUpdateTime, LocalDateTime.now());
+        boolean updated = this.update(wrapper);
+        if (!updated){
+            throw new BizException("套餐上架失败,请稍后再试");
+        }
+    }
+
+- 条件清单里的.eq(EduPackage::getStatus, currentStatus)
+它是给更新操作加一道条件：更新时，数据库里的套餐状态必须仍然等于刚才查到的状态。
+
+
+
+
+## 下架同理
+
+
+
+
+## 课程套餐管理-套餐状态修改-上下架-Controller
+    /**
+     * 上架套餐
+     * @param id
+     * @return
+     */
+    @PutMapping("/{id}/publish")
+    public Result<Void> publish(@PathVariable("id") Long id){
+        eduPackageService.publishPackage(id);
+        return Result.success();
+    }
+
+    /**
+     * 下架套餐
+     * @param id
+     * @return
+     */
+    @PutMapping("/{id}/offShelf")
+    public Result<Void> offShelf(@PathVariable("id") Long id){
+        eduPackageService.offShelfPackage(id);
+        return Result.success();
+    }
+
+
+
+
+
+
+
+
+## 课程套餐管理-套餐删除-Service
+    /**
+     * 删除套餐
+     * @param id
+     */
+    void deletePackage(Long id);
+
+
+
+
+## 课程套餐管理-套餐删除-实现
+   @Override
+    public void deletePackage(Long id){
+        //确认套餐存在
+        EduPackage eduPackage = this.getPackageDetail(id);
+        Integer currentStatus = eduPackage.getStatus();
+        if (currentStatus == null){
+            throw new BizException("套餐状态异常，无法删除");
+        }
+        //已上架的套餐要求先下架
+        if (currentStatus == PackageStatus.PUBLISHED.getCode()) {
+            throw new BizException("已上架的套餐要求先下架");
+        }
+        //只允许删除已下架或草稿套餐
+        if (currentStatus != PackageStatus.DRAFT.getCode() && currentStatus != PackageStatus.OFF_SHELF.getCode()) {
+            throw new BizException("当前套餐状态不允许删除");
+        }
+        //匹配id 避免套餐在执行前一刻被上架导致误删
+        LambdaQueryWrapper<EduPackage> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(EduPackage::getId, id)
+                .eq(EduPackage::getStatus, currentStatus)
+        boolean deleted = this.remove(wrapper);
+        if (!deleted){
+            throw new BizException("套餐删除失败,请稍后再试");
+        }
+    }
+
+- 关于条件清单里的.eq(EduPackage::getId, id)
+它的作用是：指定要删除哪一个套餐。
+EduPackage::getId
+ 让 MyBatis-Plus 确定数据库中的 id 字段。
+id
+ 当前方法收到的套餐 ID。
+
+
+
+
+## 课程套餐管理-套餐删除-Controller
 -------------------------------------------------------------------------------------------
 ## 前端
 
