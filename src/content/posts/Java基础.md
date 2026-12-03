@@ -2345,6 +2345,91 @@ public Result<PageResult<EduPackage>> page(
 
 - @ParameterObject
 让 Knife4j 将 DTO 属性展示为独立查询参数
+
+
+
+
+
+
+## 课程套餐管理-套餐修改-DTO
+/**
+ * 修改课程套餐的请求参数
+ */
+@Data
+public class PackageUpdataDTO {
+    //要修改的套餐ID
+    @NotNull(message = "套餐ID不能为空")
+    @Min(value = 1, message = "套餐ID不能小于1")
+    private Long id;
+    //套餐名称
+    @NotBlank(message = "套餐名称不能为空")
+    @Size(max = 100, message = "套餐名称不能超过100个字符")
+    private String packageName;
+    //套餐简介
+    @Size(max = 100, message = "套餐简介不能超过100个字符")
+    private String description;
+    //套餐价格
+    @NotNull(message = "套餐价格不能为空")
+    @DecimalMin(value = "0.00", message = "套餐价格不能小于0")
+    @Digits(integer = 8, fraction = 2, message = "套餐价格整数部分不能超过8位，小数部分不能超过2位")
+    private BigDecimal price;
+}
+
+
+
+
+## 课程套餐管理-套餐修改-Service
+   //套餐修改
+    void updatePackage(PackageUpdateDTO packageUpdateDTO);
+
+
+
+
+## 课程套餐管理-套餐修改-实现
+/**
+ * 修改套餐
+ */
+@Override
+public void updatePackage(PackageUpdateDTO packageUpdateDTO) {
+    // 确认套餐存在，查不到时抛出“套餐不存在”
+    this.getPackageDetail(packageUpdateDTO.getId());
+
+    // 简介未传或传入null，统一按清空处理
+    String description = packageUpdateDTO.getDescription();
+    if (description == null) {
+        description = "";
+    }
+
+    // 指定要修改的套餐，以及需要更新的字段
+    LambdaUpdateWrapper<EduPackage> wrapper = new LambdaUpdateWrapper<>();
+    wrapper.eq(EduPackage::getId, packageUpdateDTO.getId())
+            .set(EduPackage::getPackageName,
+                    packageUpdateDTO.getPackageName().trim())
+            .set(EduPackage::getDescription, description)
+            .set(EduPackage::getPrice, packageUpdateDTO.getPrice())
+            .set(EduPackage::getUpdateTime, LocalDateTime.now());
+
+    // 执行数据库更新
+    boolean updated = this.update(wrapper);
+    if (!updated) {
+        throw new BizException("套餐修改失败，请刷新后重试");
+    }
+}
+
+
+
+
+## 课程套餐管理-套餐修改-Controller
+    @PutMapping
+    public Result<Void> update(@Valid @RequestBody PackageUpdateDTO packageUpdateDTO){
+        eduPackageService.updatePackage(packageUpdateDTO);
+        return Result.success();
+    }
+
+
+
+
+## 
 -------------------------------------------------------------------------------------------
 ## 前端
 
