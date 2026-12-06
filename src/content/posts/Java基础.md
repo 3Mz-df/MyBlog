@@ -2771,6 +2771,35 @@ id
 
 
 ## 课程套餐管理-套餐删除-Controller
+    /**
+     * 删除套餐
+     * @param id
+     * @return
+     */
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable("id") Long id){
+        eduPackageService.deletePackage(id);
+        return Result.success();
+    }
+
+
+
+
+## ---DLC---------------------------------------------------------
+关于Spring怎么区分Controller下的的注解
+@PutMapping、`@DeleteMapping` 都是 Spring 提供的注解。Spring 根据 “请求方式 + 完整路径” 区分操作。
+Conreoller上的RequesMapping注解和方法注解拼接
+![alt text](image-12.png)
+## ---------------------------------------------------------------
+
+
+
+
+
+
+
+
+##
 -------------------------------------------------------------------------------------------
 ## 前端
 
