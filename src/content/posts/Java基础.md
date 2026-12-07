@@ -2799,7 +2799,199 @@ Conreoller上的RequesMapping注解和方法注解拼接
 
 
 
-##
+---------------------------------------
+## 套餐关联课程-建表
+CREATE TABLE edu_package_course (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '关联记录ID',
+    package_id BIGINT NOT NULL COMMENT '套餐ID',
+    course_id BIGINT NOT NULL COMMENT '课程ID',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+
+    PRIMARY KEY (id),
+
+    -- 同一套餐不能重复关联同一门课程
+    UNIQUE KEY uk_package_course (package_id, course_id),
+
+    -- 方便查询某门课程被哪些套餐引用
+    KEY idx_course_id (course_id),
+
+    -- 关联的套餐必须存在
+    CONSTRAINT fk_package_course_package
+        FOREIGN KEY (package_id) REFERENCES edu_package (id)
+        ON DELETE RESTRICT ON UPDATE RESTRICT,
+
+    -- 关联的课程必须存在
+    CONSTRAINT fk_package_course_course
+        FOREIGN KEY (course_id) REFERENCES edu_course (id)
+        ON DELETE RESTRICT ON UPDATE RESTRICT
+
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='套餐课程关联表';
+
+- id
+关联记录自己的编号，与套餐ID、课程ID分别独立。
+
+- UNIQUE KEY
+限制两个字段的组合不能重复。允许 (1,3)、(1,5)、(2,3)，但不能再插入一次 (1,3)。
+
+- FOREIGN KEY
+外键，保证填写的套餐、课程真实存在。ON DELETE RESTRICT 表示有关联记录时，禁止直接删除对应的套餐或课程，避免留下“找不到课程的套餐清单”。
+
+
+
+
+## 套餐关联课程-实体类
+/**
+ * 套餐课程关联实体
+ */
+@Data
+@TableName("edu_package_course")
+public class EduPackageCourse {
+
+    // 关联记录自身的ID
+    @TableId(type = IdType.AUTO)
+    private Long id;
+
+    // 关联的套餐ID
+    private Long packageId;
+
+    // 关联的课程ID
+    private Long courseId;
+
+    // 创建时间
+    private LocalDateTime createTime;
+}
+
+- id
+这条关联记录自己的主键，由数据库自增生成。
+
+- packageId
+指向已有的套餐。
+
+- courseId
+指向已有的课程。
+
+- 例如，id=1、packageId=2、courseId=3，表示：第1条关联记录，记录了套餐2包含课程3。
+
+
+
+
+## 套餐关联课程-Mapper
+/**
+ * 套餐关联课程数据库接口
+ */
+public interface EduPackageCourseMapper extends BaseMapper<EduPackageCourse> {
+}
+
+
+
+
+## 套餐关联课程-Service-
+/**
+ * 套餐关联课程业务接口
+ */
+public interface EduPackageCourseService extends IService<EduPackageCourse> {
+    /**
+     * 设置套餐包含的课程，整体替换原有的关联
+     * @param packageId
+     * @param packageCourseUpdateDTO
+     */
+    void updatePackageCourse(
+            Long packageId,
+            PackageCourseUpdateDTO packageCourseUpdateDTO
+    );
+}
+
+
+
+
+## 套餐关联课程-实现
+/**
+ * 套餐关联课程业务接口实现类
+ */
+@Service
+public class EduPackageCourseServiceImpl extends ServiceImpl<EduPackageCourseMapper, EduPackageCourse> implements EduPackageCourseService {
+    //用于查询套餐
+    private final EduPackageMapper eduPackageMapper;
+    //用于查询课程
+    private final EduCourseMapper eduCourseMapper;
+    //注入mapper对象
+    public EduPackageCourseServiceImpl(EduPackageMapper eduPackageMapper, EduCourseMapper eduCourseMapper){
+        this.eduPackageMapper = eduPackageMapper;
+        this.eduCourseMapper = eduCourseMapper;
+    }
+
+    /**
+     * 设置套餐包含的课程，整体替换原有的关联 实现
+     * @param packageId
+     * @param packageCourseUpdateDTO
+     */
+    @Override
+    public void updatePackageCourse(Long packageId, PackageCourseUpdateDTO packageCourseUpdateDTO) {
+        //套餐id必须是正数
+        if (packageId == null || packageId <= 0) {
+            throw new BizException(ResultCode.VALIDATE_FAILED, "套餐id必须是正数");
+        }
+        //必须提供课程id列表，允许穿孔列表清空关联
+        if (packageCourseUpdateDTO == null || packageCourseUpdateDTO.getCourseIds() == null){
+            throw new BizException(ResultCode.VALIDATE_FAILED, "课程id列表必须传入");
+        }
+        //根据套餐id查询套餐表
+        EduPackage eduPackage = eduPackageMapper.selectById(packageId);
+        //套餐不存在，停止后续操作
+        if (eduPackage == null) {
+            throw new BizException(ResultCode.NOT_FOUND,"套餐不存在");
+        }
+        //读取套餐当前状态
+        Integer currentStatus = eduPackage.getStatus();
+        if (currentStatus == null) {
+            throw new BizException(ResultCode.VALIDATE_FAILED, "套餐状态异常");
+        }
+        //已上架的套餐要先下架
+        if (currentStatus == PackageStatus.PUBLISHED.getCode()){
+            throw new BizException(ResultCode.VALIDATE_FAILED, "已上架的套餐要求先下架");
+        }
+        //只允许草稿或者已下架的套餐调整课程
+        if (currentStatus != PackageStatus.DRAFT.getCode() && currentStatus != PackageStatus.OFF_SHELF.getCode()) {
+            throw new BizException(ResultCode.VALIDATE_FAILED, "只允许草稿或者已下架的套餐调整课程");
+        }
+    }
+}
+
+- 这里检查的是 null，没有检查 isEmpty()，因此 [] 可以通过，后面用它表示清空关联。
+
+- 对于注入的两个mapper对象 
+这里是注入其他业务写好的mapper来用
+用于查询 例如
+// 使用注入的Mapper，按主键查询套餐
+EduPackage eduPackage = eduPackageMapper.selectById(packageId);
+Spring 怎么把对象传进来？
+这个实现类上有：
+@Service
+Spring 扫描到它后，需要创建 EduPackageCourseServiceImpl 对象。
+发现它的构造方法要求：
+EduPackageMapper eduPackageMapper
+EduCourseMapper eduCourseMapper
+Spring 就根据参数类型，从自己管理的对象中找到对应的两个 Mapper，再传入构造方法。当前类只有这一个构造方法，因此可以省略 @Autowired。
+
+## 套餐关联课程-DTO-一次性给套餐设置多门课程
+/**
+ * 设置套餐包含的课程
+ */
+@Data
+public class PackageCourseUpdateDTO {
+
+    // 设置后套餐包含的全部课程ID，空列表表示清空关联
+    @NotNull(message = "课程ID列表必须传入")
+    private List<@NotNull(message = "课程ID不能为空") @Positive(message = "课程ID必须大于0") Long> courseIds;
+}
+
+- 前端将来传来的 JSON 类似这样：
+  "courseIds": [3, 5, 8]
+
+
 -------------------------------------------------------------------------------------------
 ## 前端
 
