@@ -2888,7 +2888,7 @@ public interface EduPackageCourseMapper extends BaseMapper<EduPackageCourse> {
 
 
 
-## 套餐关联课程-Service-
+## 套餐关联课程-Service
 /**
  * 套餐关联课程业务接口
  */
@@ -2976,7 +2976,10 @@ EduPackageMapper eduPackageMapper
 EduCourseMapper eduCourseMapper
 Spring 就根据参数类型，从自己管理的对象中找到对应的两个 Mapper，再传入构造方法。当前类只有这一个构造方法，因此可以省略 @Autowired。
 
-## 套餐关联课程-DTO-一次性给套餐设置多门课程
+
+
+
+## 套餐关联课程-DTO
 /**
  * 设置套餐包含的课程
  */
@@ -2992,6 +2995,90 @@ public class PackageCourseUpdateDTO {
   "courseIds": [3, 5, 8]
 
 
+
+
+## 套餐关联课程-实现补充-逐个检查课程id去掉重复项
+        //收集校验通过的课程id，同一个id只保留一次
+        Set<Long> uniqueCourseIds = new LinkedHashSet<>();
+        for(Long courseId : packageCourseUpdateDTO.getCourseIds()) {
+            if (courseId == null || courseId <= 0) {
+                throw new BizException(ResultCode.VALIDATE_FAILED,"课程id必须大于0");
+            }
+            uniqueCourseIds.add(courseId);
+        }
+        //有课程id时，批量查询课程表
+        if (!uniqueCourseIds.isEmpty()) {
+            List<EduCourse> course = eduCourseMapper.selectBatchIds(uniqueCourseIds);
+            //查到课程比请求的id少，则课程不存在
+            if(course.size() != uniqueCourseIds.size()) {
+                throw new BizException(ResultCode.NOT_FOUND, "部分课程不存在");
+            }
+        }
+
+- 关于：的引用
+不用：的话就是
+List<Long> courseIds = packageCourseUpdateDTO.getCourseIds();
+for (int i = 0; i < courseIds.size(); i++) {
+    Long courseId = courseIds.get(i); // 取出当前位置的课程 ID
+    // 接着做原来的校验和去重
+}
+原来的 for (Long courseId : packageCourseUpdateDTO.getCourseIds()) 可以读成 “每轮从右边的列表取出一个 ID，交给左边的 courseId”。冒号这种写法省掉了 i 和 get(i)。
+
+
+
+
+## 套餐关联课程-实现补充-通过校验的课程id写入关联表（删除旧清单新增新清单）
+//改掉原先的查询方法 改为如下
+//根据套餐id查询套餐表 加锁
+        EduPackage eduPackage = eduPackageMapper.selectOne(
+                new LambdaQueryWrapper<EduPackage>()
+                        .eq(EduPackage::getId, packageId)
+                        .last("FOR UPDATE")
+        );
+
+//查询课表的if段结束后面加如下代码
+//只删除当前套餐的旧关联
+            this.remove(new LambdaQueryWrapper<EduPackageCourse>()
+                    .eq(EduPackageCourse::getPackageId, packageId));
+            //空列表表示清空，删完结束
+            if (uniqueCourseIds.isEmpty()){
+                return;
+            }
+            //每个课程Id对应一条新的关联记录
+            List<EduPackageCourse> relations = new ArrayList<>();
+            for(Long courseId : uniqueCourseIds) {
+                EduPackageCourse relation = new EduPackageCourse();
+                relation.setPackageId(packageId);
+                relation.setCourseId(courseId);
+                relations.add(relation);
+            }
+            //批量保存，失败抛异常让事务回滚
+            if (!this.saveBatch(relations)) {
+                throw new BizException("保存套餐课程失败，请稍后重试");
+            }
+
+- relation 是这轮刚创建的一条关联记录，relations 是用来收集这些记录的列表。add() 要调用在列表上。
+
+
+
+
+## 套餐关联课程-Controller
+@RestController
+@RequestMapping("/package")
+public class PackageCourseController {
+    private final EduPackageCourseService eduPackageCourseService;
+
+    public PackageCourseController(EduPackageCourseService eduPackageCourseService){
+        this.eduPackageCourseService = eduPackageCourseService;
+    }
+
+    @PutMapping("/{packageId}/courses")
+    public Result<Void> updateCourses(@PathVariable("packageId") Long packageId, @Valid @RequestBody PackageCourseUpdateDTO dto) {
+        //把这个套餐课程整批替换为请求中给出的列表
+        eduPackageCourseService.updatePackageCourse(packageId, dto);
+        return Result.success();
+    }
+}
 -------------------------------------------------------------------------------------------
 ## 前端
 
