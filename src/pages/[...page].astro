@@ -45,7 +45,7 @@ const interval = 50;
 <MainGridLayout>
   {
     groups.map(({ name, posts }) => (
-      <section class="mb-4">
+      <section class="mb-4 post-category-section">
         <div
           class="card-base flex items-baseline gap-3 px-6 py-4 mb-4 onload-animation"
           style={`animation-delay: calc(var(--content-delay) + ${delay++ * interval}ms);`}
@@ -53,7 +53,7 @@ const interval = 50;
           <h2 class="text-2xl font-bold text-90">{name}</h2>
           <span class="text-sm text-50">{posts.length} 篇</span>
         </div>
-        <div class="flex flex-col gap-4 md:gap-4">
+        <div class="post-category-grid list-mode">
           {posts.map((entry, index) => (
             <PostCard
               entry={entry}
@@ -125,3 +125,21 @@ const interval = 50;
     return "desktop";
   }
 </script>
+
+<style>
+	.post-category-section {
+		container-type: inline-size;
+	}
+
+	.post-category-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+
+	@container (min-width: 42rem) {
+		.post-category-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>
