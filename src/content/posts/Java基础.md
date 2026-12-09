@@ -3079,6 +3079,71 @@ public class PackageCourseController {
         return Result.success();
     }
 }
+
+- @RestController
+表示这是一个控制器，专门接收前端请求并返回 JSON。
+
+- @RequestMapping("/package")
+是类级别的公共地址。后面方法的地址都会自动加上 /package。
+
+- private final EduPackageCourseService eduPackageCourseService;
+这里保存套餐课程业务对象。Controller 需要通过它调用业务层方法。
+
+- public PackageCourseController(
+        EduPackageCourseService eduPackageCourseService) {
+    this.eduPackageCourseService = eduPackageCourseService;
+}
+构造方法注入。
+Spring 创建 PackageCourseController 时，会自动找到 EduPackageCourseService 的实现类对象，然后传进来。
+右边的 eduPackageCourseService 是构造方法收到的参数，左边的 this.eduPackageCourseService 是当前 Controller 对象里的成员变量。
+
+- @PutMapping("/{packageId}/courses")
+方法级别的请求地址和请求方式。
+类上的 /package 加上这里的 /{packageId}/courses，完整地址就是：
+PUT /package/12/courses   
+其中 12 是套餐 ID。
+
+- public Result<Void> updateCourses(
+        @PathVariable("packageId") Long packageId,
+        @Valid @RequestBody PackageCourseUpdateDTO dto) {
+表示方法接收两个参数。
+
+- @PathVariable("packageId") Long packageId
+从网址中获取套餐 ID。
+例如前端请求：
+PUT /package/12/courses
+那么：
+packageId = 12
+
+- @RequestBody PackageCourseUpdateDTO dto
+从请求体 JSON 中接收课程 ID 列表。
+前端传：
+{
+  "courseIds": [5, 8, 10]
+}
+Spring 会自动把它转换成：
+PackageCourseUpdateDTO dto
+然后可以通过：
+dto.getCourseIds()
+获取 [5, 8, 10]。
+
+- 整个流程可以理解成：
+前端发送请求
+    ↓
+PUT /package/12/courses
+    ↓
+Controller 获取 packageId 和 courseIds
+    ↓
+调用 EduPackageCourseService
+    ↓
+Service 修改数据库关联记录
+    ↓
+Controller 返回成功结果
+
+
+
+
+## 
 -------------------------------------------------------------------------------------------
 ## 前端
 
