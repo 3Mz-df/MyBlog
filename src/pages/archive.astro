@@ -8,13 +8,17 @@ const posts = await getSortedPostsList();
 const tags = new Map<string, number>();
 const categories = new Map<string, number>();
 for (const post of posts) {
-	for (const tag of new Set(post.data.tags.map((value) => value.trim()).filter(Boolean))) {
+	for (const tag of new Set(
+		post.data.tags.map((value) => value.trim()).filter(Boolean),
+	)) {
 		tags.set(tag, (tags.get(tag) ?? 0) + 1);
 	}
 	const category = post.data.category?.trim();
 	if (category) categories.set(category, (categories.get(category) ?? 0) + 1);
 }
-const sortedTags = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const sortedTags = [...tags].sort(
+	(a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+);
 ---
 
 <MainGridLayout title="Archive">
@@ -30,7 +34,7 @@ const sortedTags = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[
 			))}
 		</div>
 	</section>
-	<section class="ink-archive-taxonomy" aria-label="Categories">
+	<section id="categories" class="ink-archive-taxonomy" aria-label="Categories">
 		<h3>CATEGORIES</h3>
 		<div>
 			{[...categories].map(([category, count]) => (

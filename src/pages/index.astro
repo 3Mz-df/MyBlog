@@ -1,0 +1,94 @@
+---
+import PostCard from "@/components/layout/PostCard.astro";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { getSortedPosts } from "@/utils/content-utils";
+import { getPostUrlBySlug, url } from "@/utils/url-utils";
+
+// 首页只展示最近更新的十篇，未填写更新时间时使用发布日期。
+const posts = (await getSortedPosts())
+	.sort(
+		(a, b) =>
+			(b.data.updated ?? b.data.published).getTime() -
+				(a.data.updated ?? a.data.published).getTime() ||
+			b.data.published.getTime() - a.data.published.getTime() ||
+			a.id.localeCompare(b.id),
+	)
+	.slice(0, 10);
+
+const interval = 50;
+---
+
+<MainGridLayout>
+  <section class="mb-4 post-category-section" aria-labelledby="recent-updates-title">
+    <header class="category-heading updates-heading card-base flex gap-3 px-6 py-4 mb-4 onload-animation">
+      <h2 id="recent-updates-title" class="text-2xl font-bold text-90">最近更新</h2>
+      <a class="category-link" href={url("/archive/#categories")}>
+        文章分类 <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+    <div class="post-category-grid list-mode">
+      {posts.map((entry, index) => (
+        <PostCard
+          entry={entry}
+          title={entry.data.title}
+          tags={entry.data.tags}
+          category={entry.data.category}
+          published={entry.data.published}
+          updated={entry.data.updated}
+          url={getPostUrlBySlug(entry.id)}
+          image={entry.data.image}
+          description={entry.data.description}
+          draft={entry.data.draft}
+          pinned={entry.data.pinned}
+          password={!!entry.data.password}
+          loading={index < 2 ? "eager" : "lazy"}
+          class:list="onload-animation post-card-item"
+          style={`animation-delay: calc(var(--content-delay) + ${(index + 1) * interval}ms);`}
+        />
+      ))}
+    </div>
+  </section>
+</MainGridLayout>
+
+<style>
+	.updates-heading {
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+	}
+
+	.category-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
+		min-height: 2.75rem;
+		padding: 0.5rem 0.9rem;
+		border: 1px solid var(--ink-line);
+		color: var(--ink-muted);
+		font-size: 0.8rem;
+		white-space: nowrap;
+		transition: border-color 200ms, color 200ms;
+	}
+
+	.category-link:hover {
+		border-color: var(--ink-line-hover);
+		color: var(--ink-text);
+	}
+
+	.category-link:focus-visible {
+		outline: 2px solid var(--ink-text);
+		outline-offset: 4px;
+	}
+
+	.post-category-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+
+	@media (min-width: 1024px) {
+		.post-category-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

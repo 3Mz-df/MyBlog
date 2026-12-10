@@ -1,0 +1,159 @@
+<ink-cursor aria-hidden="true">
+	<span class="ink-cursor-dot"></span>
+	<span class="ink-cursor-ring"></span>
+</ink-cursor>
+
+<style is:global>
+	ink-cursor {
+		display: none;
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: 2147483647;
+		width: 0;
+		height: 0;
+		color: var(--ink-text);
+	}
+
+	ink-cursor, ink-cursor * { pointer-events: none !important; }
+
+	.ink-cursor-dot, .ink-cursor-ring {
+		position: absolute;
+		top: 0;
+		left: 0;
+		box-sizing: border-box;
+		border-radius: 50%;
+		transform: translate3d(var(--cursor-x, 0px), var(--cursor-y, 0px), 0) translate(-50%, -50%);
+	}
+
+	.ink-cursor-dot {
+		width: 4px;
+		height: 4px;
+		background: currentColor;
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-bg) 55%, transparent);
+		transition: background-color 150ms, color 150ms;
+	}
+
+	.ink-cursor-ring {
+		width: 22px;
+		height: 22px;
+		border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+		transition: transform 100ms ease-out, width 150ms, height 150ms, border-color 150ms;
+	}
+
+	ink-cursor[data-hover] .ink-cursor-ring {
+		width: 32px;
+		height: 32px;
+		border-color: color-mix(in srgb, currentColor 80%, transparent);
+	}
+
+	ink-cursor[data-pressed] .ink-cursor-ring { width: 16px; height: 16px; }
+
+	@media (hover: hover) and (pointer: fine) {
+		ink-cursor[data-visible] { display: block; }
+		html.ink-cursor-active, html.ink-cursor-active * { cursor: none !important; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ink-cursor-dot, .ink-cursor-ring { transition: none; }
+	}
+</style>
+
+<script>
+	const nativeTargets =
+		'input, textarea, select, iframe, video, audio, [contenteditable]:not([contenteditable="false"]), [data-native-cursor], :disabled, [aria-disabled="true"], [inert]';
+	const hoverTargets = 'a[href], button, summary, label, [role="button"], [data-cursor-hover]';
+
+	class InkCursor extends HTMLElement {
+		private cleanup?: () => void;
+
+		connectedCallback(): void {
+			if (this.cleanup) return;
+			const controller = new AbortController();
+			const { signal } = controller;
+			const root = document.documentElement;
+			const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+			let visible = false;
+			let point: { x: number; y: number } | null = null;
+
+			const show = (next: boolean) => {
+				// Avoid changing the root class on every move: the ink watches it for theme changes.
+				if (visible === next) return;
+				visible = next;
+				this.toggleAttribute("data-visible", next);
+				root.classList.toggle("ink-cursor-active", next);
+				if (!next) {
+					this.removeAttribute("data-hover");
+					this.removeAttribute("data-pressed");
+				}
+			};
+
+			const hide = () => {
+				point = null;
+				show(false);
+			};
+
+			const syncTarget = (target: Element | null) => {
+				if (!target || target.closest(nativeTargets)) {
+					show(false);
+					return;
+				}
+				this.toggleAttribute("data-hover", !!target.closest(hoverTargets));
+				show(true);
+			};
+
+			const move = (event: PointerEvent) => {
+				if (!finePointer.matches || event.pointerType !== "mouse") {
+					hide();
+					return;
+				}
+				point = { x: event.clientX, y: event.clientY };
+				this.style.setProperty("--cursor-x", `${point.x}px`);
+				this.style.setProperty("--cursor-y", `${point.y}px`);
+				syncTarget(event.target instanceof Element ? event.target : null);
+			};
+
+			const refresh = () => {
+				if (point && finePointer.matches) {
+					syncTarget(document.elementFromPoint(point.x, point.y));
+				}
+			};
+
+			document.addEventListener("pointermove", move, { passive: true, signal });
+			document.addEventListener("pointerover", move, { passive: true, signal });
+			document.addEventListener("pointerout", (event) => {
+				if (!event.relatedTarget) hide();
+			}, { signal });
+			document.addEventListener("pointerdown", (event) => {
+				if (visible && event.button === 0) this.setAttribute("data-pressed", "");
+			}, { passive: true, signal });
+			document.addEventListener("pointerup", () => {
+				this.removeAttribute("data-pressed");
+			}, { passive: true, signal });
+			document.addEventListener("pointercancel", hide, { signal });
+			document.addEventListener("keydown", (event) => {
+				if (event.key === "Tab") hide();
+			}, { signal });
+			document.addEventListener("visibilitychange", () => {
+				if (document.hidden) hide();
+			}, { signal });
+			document.addEventListener("astro:page-load", refresh, { signal });
+			document.addEventListener("swup:contentReplaced", refresh, { signal });
+			window.addEventListener("scroll", refresh, { capture: true, passive: true, signal });
+			window.addEventListener("blur", hide, { signal });
+			finePointer.addEventListener("change", hide, { signal });
+
+			this.cleanup = () => {
+				controller.abort();
+				hide();
+			};
+		}
+
+		disconnectedCallback(): void {
+			this.cleanup?.();
+			this.cleanup = undefined;
+		}
+	}
+
+	if (!customElements.get("ink-cursor")) customElements.define("ink-cursor", InkCursor);
+</script>
