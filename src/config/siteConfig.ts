@@ -50,7 +50,7 @@ export const siteConfig: SiteConfig = {
 
 	// 站点描述
 	description:
-		"基于 Astro 框架和 Fuwari 模板开发",
+		"3Mz 的个人博客，记录技术学习与生活。",
 
 	// 站点关键词
 	keywords: [
@@ -74,7 +74,7 @@ export const siteConfig: SiteConfig = {
 	// 页面整体宽度（单位：rem）
 	// 数值越大可以让页面内容区域更宽
 	// 在使用单侧栏边栏时，建议调低一些宽度以获得更好的视觉效果。
-	pageWidth: 100,
+	pageWidth: 82,
 
 	// 网站Card样式配置
 	card: {
@@ -110,14 +110,14 @@ export const siteConfig: SiteConfig = {
 		// 使用 Astro 图标库时不需要设置 valueDark，图标会自动跟随主题亮暗色切换
 		logo: {
 			type: "text",
-			value: "🥪",
+			value: "",
 		},
 		// 导航栏标题
 		title: "3Mz",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: true,
 		// 导航菜单对齐方式，left：左对齐，center：居中
-		menuAlign: "center",
+		menuAlign: "left",
 		// 导航栏图标和标题是否跟随主题色
 		followTheme: true,
 		// 导航栏是否固定在顶部并始终可见
@@ -170,7 +170,7 @@ export const siteConfig: SiteConfig = {
 		// 底部标签样式，仅在 tagsPosition 为 "bottom" 时生效
 		// "chip"：按钮样式，形状跟随上方的 tagStyle 配置
 		// "text"：无底色，只有文字
-		tagsBottomStyle: "chip",
+		tagsBottomStyle: "text",
 		// PostMeta 元数据显示控制
 		meta: {
 			// 是否显示发布日期

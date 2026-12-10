@@ -177,10 +177,10 @@ const logoVariants = await Promise.all(
     </script>
     <div class:list={[
         className,
-        "overflow-visible! h-18 px-4"
+        "ink-navbar-inner overflow-visible! h-18 px-4"
     ]}>
         <div class="mx-auto h-full w-full max-w-(--page-width) grid grid-cols-[auto_minmax(0,1fr)_auto] items-center">
-            <a href={url('/')} class="btn-plain scale-animation rounded-lg h-13 px-3 md:px-5 font-bold active:scale-95">
+            <a href={url('/')} class="ink-brand btn-plain scale-animation rounded-lg h-13 px-3 md:px-5 font-bold active:scale-95">
                 <div class:list={[
                     "flex flex-row items-center text-md",
                     siteConfig.navbar.followTheme ? "text-(--primary)" : "dark:text-white text-black"
@@ -210,7 +210,7 @@ const logoVariants = await Promise.all(
                 </div>
             </a>
             <div class:list={[
-                "hidden lg:flex items-center space-x-1 col-start-2",
+                "ink-primary-nav hidden lg:flex items-center space-x-1 col-start-2",
                 isNavbarMenuCentered
                     ? "justify-center"
                     : "justify-start pl-2"
@@ -219,11 +219,17 @@ const logoVariants = await Promise.all(
                     return <DropdownMenu link={l} />;
                 })}
             </div>
-            <div class="flex col-start-3 justify-self-end">
+            <div class="ink-nav-controls flex col-start-3 justify-self-end">
                 <!--<SearchPanel client:load>-->
                 <Search
                     client:load
                 />
+                <button id="ink-theme-toggle" class="ink-theme-toggle btn-plain h-9 w-9 md:h-11 md:w-11" aria-label="Switch to light theme" title="Switch theme">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.25" />
+                        <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
+                    </svg>
+                </button>
                 {musicPlayerConfig.showInNavbar && (
                     <button aria-label={i18n(I18nKey.music)} aria-controls="music-nav-panel" aria-expanded="false" class="btn-plain scale-animation rounded-lg h-9 w-9 md:h-11 md:w-11 active:scale-90" id="music-player-switch">
                         <Icon is:inline name="material-symbols:music-note-rounded" class="text-[1.25rem]"></Icon>
@@ -262,6 +268,25 @@ const logoVariants = await Promise.all(
 </div>
 
 <script>
+import { setTheme } from "@/utils/setting-utils";
+
+const inkThemeButton = document.getElementById("ink-theme-toggle");
+if (inkThemeButton) {
+    const syncInkThemeLabel = () => {
+        const label = document.documentElement.classList.contains("dark")
+            ? "Switch to light theme" : "Switch to dark theme";
+        inkThemeButton.setAttribute("aria-label", label);
+        inkThemeButton.setAttribute("title", label);
+    };
+    inkThemeButton.addEventListener("click", () => {
+        setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+    });
+    new MutationObserver(syncInkThemeLabel).observe(document.documentElement, {
+        attributes: true, attributeFilter: ["class"],
+    });
+    syncInkThemeLabel();
+}
+
 function loadButtonScript() {
     let settingBtn = document.getElementById("display-settings-switch");
     if (settingBtn) {

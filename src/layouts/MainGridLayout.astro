@@ -4,15 +4,15 @@ import Live2DWidget from "@components/features/Live2DWidget.astro";
 import SpineModel from "@components/features/SpineModel.astro";
 import Footer from "@components/layout/Footer.astro";
 import HeaderTopRow from "@components/layout/HeaderTopRow.astro";
+import InkHero from "@components/layout/InkHero.astro";
 import SideBar from "@components/layout/SideBar.astro";
 import type { MarkdownHeading } from "astro";
 import FloatingControls from "@/components/controls/FloatingControls.astro";
 import CategoryBar from "@/components/layout/CategoryBar.astro";
 import SidebarColumn from "@/components/layout/SidebarColumn.astro";
-import WallpaperSection from "@/components/layout/WallpaperSection.astro";
 import { live2dWidgetConfig, sidebarLayoutConfig, siteConfig } from "@/config";
 import { getBannerVisibilityState } from "@/utils/banner-visibility-utils";
-import { getBackgroundImages, isHomePage } from "@/utils/layout-utils";
+import { isHomePage } from "@/utils/layout-utils";
 import { getEffectiveSidebarState } from "@/utils/sidebar-effective-utils";
 import Layout from "./Layout.astro";
 
@@ -36,8 +36,6 @@ interface Props {
 		minutes?: number;
 	};
 }
-
-const backgroundImages = getBackgroundImages();
 
 const {
 	title,
@@ -85,12 +83,12 @@ const {
 <slot slot="head" name="head" />
 <HeaderTopRow stickyNavbar={stickyNavbar} navbarWidthFull={navbarWidthFull} />
 
-<WallpaperSection state={banner} backgroundImages={backgroundImages} title={title} bannerPostMeta={bannerPostMeta} />
+<InkHero />
 
 <!-- Main content -->
-<div class="content-panel absolute w-full z-30 pointer-events-none">
+<div id="blog" class="content-panel ink-content absolute w-full z-30 pointer-events-none">
     <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
-    <div class="relative w-full xl:w-[92vw] max-w-(--page-width) mx-auto pointer-events-auto">
+    <div class="ink-page-shell relative w-full xl:w-[92vw] max-w-(--page-width) mx-auto pointer-events-auto">
         <div id="main-grid"
           class={`transition duration-700 w-full left-0 right-0 grid ${gridCols} grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-2 md:px-4 ${!mobileShowSidebar ? 'mobile-no-sidebar' : ''}`}
           data-sidebar-enable={sidebarLayoutConfig.enable ? "true" : "false"}
@@ -122,13 +120,14 @@ const {
             )}
 
             {/* 主内容区包装器 - 包含静态栏位和swup容器，作为单个grid item */}
-            <div class={staticBarClass}>
+            <div class={`${staticBarClass} ink-main-column`}>
                 {/* 分类导航栏 - 全站渲染并显示 */}
                 {shouldRenderCategoryBar && <div id="category-bar-wrapper"><CategoryBar currentPostCategory={postCategory} /></div>}
                 {/* 主内容区 - 始终渲染，确保 Swup 容器存在 */}
                 <main
                     id="swup-container"
                     class="transition-main"
+                    data-post-page={isPostPage ? "true" : "false"}
                     data-current-post-category={postCategory || ""}
                 >
                 {/* 为每个页面提供一个隐藏的h1标题，用于SEO和可访问性 */}
@@ -153,7 +152,7 @@ const {
                 encrypted={encrypted}
             />
 
-            <div class={footerClassName}>
+            <div class={`${footerClassName} ink-footer`}>
                 <Footer></Footer>
             </div>
         </div>
@@ -174,5 +173,3 @@ const {
 
 
 </Layout>
-
-</style>

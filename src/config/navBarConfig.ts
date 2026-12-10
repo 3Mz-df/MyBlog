@@ -103,7 +103,16 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	// 	icon: "material-symbols:docs",
 	// });
 
-	return { links } as NavBarConfig;
+	// Keep all existing destinations available under More while the main bar stays quiet.
+	const moreLinks = links.slice(1).flatMap((link) => link.children ?? [link]);
+	return {
+		links: [
+			{ name: "BLOG", url: "/#blog" },
+			{ name: "TAGS", url: "/archive/#tags" },
+			{ name: "ABOUT", url: "/about/" },
+			{ name: "MORE", url: "#", children: moreLinks },
+		],
+	} as NavBarConfig;
 };
 
 // 导航搜索配置

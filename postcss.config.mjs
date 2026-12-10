@@ -7,6 +7,11 @@ const unwrapCascadeLayers = () => ({
   postcssPlugin: 'unwrap-cascade-layers',
   Once(root) {
     root.walkAtRules('layer', (atRule) => {
+      // Order declarations (e.g. @layer theme, base;) have no child nodes.
+      if (!atRule.nodes) {
+        atRule.remove();
+        return;
+      }
       const parent = atRule.parent;
       const nodes = [...atRule.nodes].reverse();
       for (const node of nodes) {

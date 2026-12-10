@@ -1,0 +1,42 @@
+---
+import ArchivePanel from "@/components/controls/ArchivePanel.astro";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { getSortedPostsList } from "@/utils/content-utils";
+import { getCategoryUrl, getTagUrl, url } from "@/utils/url-utils";
+
+const posts = await getSortedPostsList();
+const tags = new Map<string, number>();
+const categories = new Map<string, number>();
+for (const post of posts) {
+	for (const tag of new Set(post.data.tags.map((value) => value.trim()).filter(Boolean))) {
+		tags.set(tag, (tags.get(tag) ?? 0) + 1);
+	}
+	const category = post.data.category?.trim();
+	if (category) categories.set(category, (categories.get(category) ?? 0) + 1);
+}
+const sortedTags = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+---
+
+<MainGridLayout title="Archive">
+	<header class="ink-archive-header">
+		<h2>Archive</h2>
+		<a href={url("/archive/")}>ALL POSTS <span aria-hidden="true">↗</span></a>
+	</header>
+	<section id="tags" class="ink-archive-taxonomy" aria-label="Tags">
+		<h3>TAGS</h3>
+		<div>
+			{sortedTags.map(([tag, count]) => (
+				<a href={getTagUrl(tag)}>#{tag}<span>{count}</span></a>
+			))}
+		</div>
+	</section>
+	<section class="ink-archive-taxonomy" aria-label="Categories">
+		<h3>CATEGORIES</h3>
+		<div>
+			{[...categories].map(([category, count]) => (
+				<a href={getCategoryUrl(category)}>{category}<span>{count}</span></a>
+			))}
+		</div>
+	</section>
+	<ArchivePanel />
+</MainGridLayout>

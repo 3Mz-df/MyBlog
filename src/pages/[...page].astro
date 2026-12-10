@@ -1,4 +1,5 @@
 ---
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 import type { CollectionEntry } from "astro:content";
 import Pagination from "@/components/common/Pagination.astro";
 import PostCard from "@/components/layout/PostCard.astro";
@@ -14,6 +15,7 @@ export const getStaticPaths = (async ({ paginate }) => {
 	const pageSize = siteConfig.pagination.postsPerPage;
 	return paginate(allBlogPosts, { pageSize });
 }) satisfies GetStaticPaths;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 // https://github.com/withastro/astro/issues/6507#issuecomment-1489916992
 
 const { page } = Astro.props;
@@ -47,7 +49,7 @@ const interval = 50;
     groups.map(({ name, posts }) => (
       <section class="mb-4 post-category-section">
         <div
-          class="card-base flex items-baseline gap-3 px-6 py-4 mb-4 onload-animation"
+          class="category-heading card-base flex items-baseline gap-3 px-6 py-4 mb-4 onload-animation"
           style={`animation-delay: calc(var(--content-delay) + ${delay++ * interval}ms);`}
         >
           <h2 class="text-2xl font-bold text-90">{name}</h2>
@@ -127,17 +129,13 @@ const interval = 50;
 </script>
 
 <style>
-	.post-category-section {
-		container-type: inline-size;
-	}
-
 	.post-category-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 1rem;
 	}
 
-	@container (min-width: 42rem) {
+	@media (min-width: 1024px) {
 		.post-category-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}

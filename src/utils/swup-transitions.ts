@@ -157,7 +157,9 @@ function registerSwupHooks(): void {
 
 		// 更新首页状态（body.is-home 驱动 CSS --content-top 等）
 		const bodyElement = document.querySelector("body") as HTMLElement;
-		const isHomePage = pathsEqual(visit.to.url, url("/"));
+		// The Blog link targets /#blog; fragments and query strings do not change the page.
+		const targetPathname = new URL(visit.to.url, window.location.href).pathname;
+		const isHomePage = pathsEqual(targetPathname, url("/"));
 		const wasHome = bodyElement.classList.contains("is-home");
 		const contentPanel = document.querySelector(
 			".content-panel",
