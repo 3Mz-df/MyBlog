@@ -10,9 +10,10 @@ html[data-site-theme="night-ink"] {
 	--ink-line-hover: #a0a0a0;
 	--ink-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 	--ink-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
-	--ink-canvas-bg: rgb(246, 246, 246);
-	--ink-pigment: rgb(25, 25, 25);
-	--ink-accent: rgb(70, 70, 70);
+	/* Sumi's original canvas palette; the rest of the blog stays monochrome. */
+	--ink-canvas-bg: rgb(250, 248, 245);
+	--ink-pigment: rgb(26, 26, 26);
+	--ink-accent: rgb(199, 62, 58);
 	--radius-large: 0.2rem;
 	--page-bg: var(--ink-bg);
 	--primary: var(--ink-text);
@@ -54,9 +55,9 @@ html[data-site-theme="night-ink"].dark {
 	--ink-faint: #858585;
 	--ink-line: #292929;
 	--ink-line-hover: #555;
-	--ink-canvas-bg: rgb(9, 9, 9);
-	--ink-pigment: rgb(225, 225, 225);
-	--ink-accent: rgb(185, 185, 185);
+	--ink-canvas-bg: rgb(11, 12, 14);
+	--ink-pigment: rgb(232, 230, 224);
+	--ink-accent: rgb(200, 90, 82);
 	--btn-regular-bg: #191919;
 	--btn-regular-bg-hover: #252525;
 	--btn-regular-bg-active: #303030;
@@ -113,7 +114,8 @@ body.is-home .ink-hero { display: grid; place-items: center; }
 	background:
 		radial-gradient(58% 46% at 46% 42%, color-mix(in srgb, var(--ink-pigment) 8%, transparent), transparent 72%),
 		radial-gradient(34% 30% at 66% 62%, color-mix(in srgb, var(--ink-accent) 5%, transparent), transparent 70%),
-		radial-gradient(40% 34% at 28% 66%, color-mix(in srgb, var(--ink-pigment) 4%, transparent), transparent 72%);
+		radial-gradient(40% 34% at 28% 66%, color-mix(in srgb, var(--ink-pigment) 4%, transparent), transparent 72%),
+		var(--ink-canvas-bg);
 }
 .ink-hero-copy {
 	position: relative;
@@ -162,32 +164,16 @@ body.is-home .ink-hero { display: grid; place-items: center; }
 .ink-read-link:hover { border-color: var(--ink-text); background: var(--ink-surface-hover); }
 .ink-read-link span, .ink-scroll-link span { display: inline-block; transition: transform 200ms; }
 .ink-read-link:hover span, .ink-scroll-link:hover span { transform: translateY(3px); }
-.ink-hero-side {
-	position: absolute;
-	z-index: 2;
-	right: 2rem;
-	top: 43%;
-	writing-mode: vertical-rl;
-	color: var(--ink-faint);
-	font: 0.64rem/1 var(--ink-mono);
-	letter-spacing: 0.22em;
-	pointer-events: none;
-}
 .ink-hero-bottom {
 	position: absolute;
 	z-index: 2;
 	inset: auto 2rem 1.75rem;
-	display: grid;
-	grid-template-columns: 1fr auto 1fr;
-	align-items: center;
-	gap: 1rem;
 	color: var(--ink-faint);
 	font: 0.64rem/1.5 var(--ink-mono);
 	letter-spacing: 0.12em;
 	pointer-events: none;
 }
 .ink-scroll-link { display: flex; gap: 0.9rem; color: var(--ink-muted); pointer-events: auto; }
-.ink-pointer-hint { text-align: right; }
 
 /* Compact, full width navigation, with the existing menus and search. */
 html[data-site-theme="night-ink"] #navbar > .ink-navbar-inner {
@@ -382,9 +368,6 @@ html[data-site-theme="night-ink"] .archive-post .shrink-0 { background: var(--bt
 }
 @media (max-width: 1023px) {
 	.ink-hero-bottom { inset-inline: 1.5rem; }
-	.ink-pointer-hint { display: none; }
-	.ink-hero-bottom { grid-template-columns: 1fr auto; }
-	.ink-hero-side { right: 1.5rem; }
 	html[data-site-theme="night-ink"] #main-grid { gap: 1.75rem; }
 }
 @media (max-width: 768px) {
@@ -394,7 +377,6 @@ html[data-site-theme="night-ink"] .archive-post .shrink-0 { background: var(--bt
 	.ink-hero-description { font-size: 0.9rem; margin-bottom: 1.5rem; }
 	.ink-hero-copy { padding-top: 3rem; }
 	.ink-read-link { font-size: 0.68rem; min-height: 3rem; }
-	.ink-hero-side { display: none; }
 	.ink-hero-bottom { inset: auto 1.25rem 1.5rem; font-size: 0.6rem; }
 	html[data-site-theme="night-ink"] #navbar > .ink-navbar-inner { padding-inline: 1.25rem; }
 	html[data-site-theme="night-ink"] .ink-content { padding-top: 6.5rem; }

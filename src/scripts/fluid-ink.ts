@@ -56,7 +56,7 @@ const FRAGMENT = {
   /* uBlend is +1 on a dark page and -1 on a light one. The dither hides 8-bit
      banding in the gradient; paper needs less of it than a black page, where
      the same amplitude reads as grain. */
-  display: `precision highp float;varying vec2 vUv;uniform sampler2D uDye;uniform vec3 uBg;uniform float uBlend,uVignette,uDither;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec3 d=texture2D(uDye,vUv).rgb;vec2 q=vUv-.5;float vig=1.-uVignette*dot(q,q);vec3 c=uBg*vig+uBlend*d;c+=(h(vUv*vec2(1441.,911.))-.5)*uDither;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
+  display: `precision highp float;varying vec2 vUv;uniform sampler2D uDye;uniform vec3 uBg,uInk;uniform float uBlend,uVignette,uDither;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){float d=texture2D(uDye,vUv).r;vec2 q=vUv-.5;float vig=1.-uVignette*dot(q,q);vec3 c=uBg*vig+uBlend*d*uInk;c+=(h(vUv*vec2(1441.,911.))-.5)*uDither;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
 } as const;
 
 type ProgramName = keyof typeof FRAGMENT;
@@ -176,10 +176,10 @@ class FluidInk extends HTMLElement {
     this.setAttribute("data-ink-active", "");
 
     // ---- palette -------------------------------------------------------
-    // A hidden probe lets the browser resolve light-dark() for us.
+    // Resolve CSS colours without the site's global colour transitions.
     const probe = document.createElement("span");
     probe.style.cssText =
-      "position:absolute;width:0;height:0;visibility:hidden;pointer-events:none";
+      "position:absolute;width:0;height:0;visibility:hidden;pointer-events:none;transition:none!important;animation:none!important";
     this.appendChild(probe);
 
     const readColor = (property: string, fallback: Rgb): Rgb => {
@@ -189,23 +189,27 @@ class FluidInk extends HTMLElement {
     };
 
     let background: Rgb = [0.04, 0.05, 0.06];
-    let pigment: Rgb = [0.91, 0.9, 0.88];
-    let accent: Rgb = [0.78, 0.24, 0.23];
+    let ink: Rgb = [0, 0, 0];
     let blend = 1;
 
     const readPalette = () => {
       background = readColor("--ink-canvas-bg", background);
-      pigment = readColor("--ink-pigment", pigment);
-      accent = readColor("--ink-accent", accent);
+      const pigment = readColor("--ink-pigment", [0.91, 0.9, 0.88]);
+      const accent = readColor("--ink-accent", [0.78, 0.24, 0.23]);
       // Paper subtracts ink; a dark page adds a glow.
       blend = luminance(background) > 0.5 ? -1 : 1;
+      const scale = blend < 0 ? 0.44 : 0.4;
+      ink = pigment.map((channel, i) => {
+        const target = channel * 0.78 + accent[i] * 0.22;
+        return (blend < 0 ? background[i] - target : target) * scale;
+      }) as Rgb;
     };
     readPalette();
 
     const themeObserver = new MutationObserver(readPalette);
     themeObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme"],
+      attributeFilter: ["class", "data-theme"],
     });
     this.observers.push(themeObserver);
 
@@ -396,25 +400,12 @@ class FluidInk extends HTMLElement {
       blit(velocity.write);
       velocity.swap();
 
-      const accentMix = 0.22;
-      // Ink laid on paper needs more body than ink glowing on black to read as
-      // the same density.
-      const scale = splat.amount * strength * (blend < 0 ? 0.44 : 0.4);
-      const target = pigment.map(
-        (channel, i) => channel * (1 - accentMix) + accent[i] * accentMix,
-      ) as Rgb;
-
-      // On paper the dye records how much to take *away* from the page, so a
-      // full-strength splat lands exactly on the target ink colour.
-      const colour = (
-        blend < 0
-          ? target.map((channel, i) => (background[i] - channel) * scale)
-          : target.map((channel) => channel * scale)
-      ) as Rgb;
+      // Store density so a theme switch recolours the existing flow in place.
+      const density = splat.amount * strength;
 
       gl.uniform1i(program.uniform("uTarget"), dye.read.attach(0));
       gl.uniform1f(program.uniform("uRadius"), 0.0014);
-      gl.uniform3f(program.uniform("uColor"), colour[0], colour[1], colour[2]);
+      gl.uniform3f(program.uniform("uColor"), density, density, density);
       blit(dye.write);
       dye.swap();
     };
@@ -624,6 +615,7 @@ class FluidInk extends HTMLElement {
         background[1],
         background[2],
       );
+      gl.uniform3f(programs.display.uniform("uInk"), ink[0], ink[1], ink[2]);
       gl.uniform1f(programs.display.uniform("uBlend"), blend);
       // Paper takes a much lighter vignette than a black page.
       gl.uniform1f(programs.display.uniform("uVignette"), blend < 0 ? 0.12 : 0.5);
