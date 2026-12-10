@@ -236,3 +236,242 @@ DELIMITER ;
 - IF emp_salary > 3000：符合条件才输出编号和姓名。
 
 注意：这里每位符合条件的员工会单独输出一个结果集。
+
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+## 大二上期末考5卷 知识点速记
+- net start mysql
+启动MySQL服务
+
+- 默认提供用户
+root
+
+- insert插入数据
+字段名可以省略，值要和表的字段顺序一致
+INTO可以省略 
+value和values都可以，必须要有一个
+
+- DISTINCT
+去重
+
+- WHERE
+分组前，筛选记录。
+
+- GROUP BY
+分组。
+
+- HAVING
+分组后，筛选分组结果。
+
+- ORDER BY
+排序。
+
+- %
+匹配任意数量的字符，包括 0 个。
+
+- _
+匹配恰好 1 个字符
+
+- 交叉连接（CROSS JOIN）
+会将 A 表的每一条记录，与 B 表的每一条记录分别组合。
+交叉连接算乘法，结果集的记录数 = A 表记录数 * B 表记录数。
+
+- 内连接（INNER JOIN）
+
+- 游标（CURSOR）
+打开游标：OPEN 游标名;
+关闭游标：CLOSE 游标名;
+DECLARE 声明 → OPEN 打开 → FETCH 读取 → CLOSE 关闭。
+
+- 备份。同时备份两个数据库
+mysqldump -uroot -pitcast --databases mydb1 mydb2 > D:/backup.sql
+多个数据库名之间用空格分隔，不能用逗号。
+如果不加 --databases，mydb1 会被当作数据库名，mydb2 会被当作该数据库中的表名。
+
+- 数据模型包含3个部分：
+数据结构，数据操作，数据约束条件
+
+- 概念数据模型中实体与实体之间的联系
+一对一，一对多，多对多
+
+- MySQL 安装目录下的 bin 文件夹存放可执行文件
+
+- IF NOT EXISTS
+如果表不存在，才创建。CREATE DATABASE IF NOT EXISTS bms;
+
+- 小数的表示
+浮点数 FLOAT，DOUBLE 保存近似值
+定点数 DECIMAL 保存精确值
+
+- 删除表中数据
+DELETE FROM 表名 WHERE 条件;
+
+- 数据还原
+可以用mysql命令和REPLACE命令实现
+
+- 收回指定用户指定权限
+REVOKE
+REVOKE 权限 FROM 用户名@主机名;
+
+- 授权指定用户指定权限
+GRANT
+GRANT 权限 ON 数据库名.表名 TO 用户名@主机名;
+
+- 自动递增字段
+  AUTO_INCREMENT
+  一个数据表中只能有一个字段设置AUTO_INCREMENT 大多数给主键设置
+
+- 简述数据库管理系统的概念及其主要功能
+**数据库管理系统（DBMS）**是位于用户与数据库之间的软件，用于建立、使用和维护数据库，并统一管理数据库中的数据。
+其主要功能包括：数据定义（定义数据库、表和约束）、数据操纵（增删改查数据）、数据组织与存储管理、事务管理与并发控制、数据安全性与完整性控制，以及备份与恢复。
+
+- 简述事务的ACID特性分别是什么
+原子性（Atomicity）：事务中的操作要么全部完成，要么全部不做。
+一致性（Consistency）：事务执行前后，数据库都保持满足约束的正确状态。
+隔离性（Isolation）：多个事务并发执行时，彼此尽量不受干扰。
+持久性（Durability）：事务提交后，结果会被保存；即使系统故障也不会丢失。
+
+- 简述索引的优点和缺点。
+**优点：**索引能加快数据查询速度，减少查找数据时需要扫描的记录；也能帮助数据库更快地完成排序和表连接。
+**缺点：**索引需要占用额外的存储空间；插入、更新和删除数据时，数据库还要维护索引，因此会增加操作开销。索引过多或设计不合理，也可能降低性能。
+
+## ------------------------基础编程题-------------------
+- 写出创建学生表student的SQL语句，要求包含学号（id，主键，自动增长）、姓名（name，非空）、性别（gender）、年龄（age）、班级（class）。
+CREATE TABLE student (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    gender VARCHAR(10),
+    age INT,
+    class VARCHAR(10)
+)
+
+- 写出查询学生表中年龄大于18岁且性别为"男"的所有学生信息的SQL语句。
+SELECT * FROM student WHERE age > 18 AND gender = "男";
+
+- 写出将学生表中所有学生的年龄增加1岁的UPDATE语句。
+UPDATE student SET age = age + 1;
+-------------------------------------------------------
+
+
+## ----------------------存储过程编程题-------------------
+
+- 创建一个存储过程 `sp_student_report`，输入学生学号，输出该学生的：
+1. 姓名、院系；
+2. 已修课程门数、平均分、最高分、最低分；
+3. 若该学生不存在，通过 `SIGNAL SQLSTATE '45000'` 抛出错误信息“学号不存在”。
+解答：
+DELIMITER &&
+CREATE PROCEDURE sp_student_report(IN p_sno VARCHAR(10))
+BEGIN
+  DECLARE v_count INT DEFAULT 0;
+
+  SELECT COUNT(*)
+  INTO v_count
+  FROM student
+  WHERE sno = p_sno;
+
+  IF v_count = 0 THEN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = '学号不存在';
+  END IF;
+
+  SELECT 
+    st.sname AS '姓名',
+    st.sdept AS '院系',
+    COUNT(sc.cno) AS '已修课程门数',
+    ROUND(AVG(sc.grade), 2) AS '平均分',
+    MAX(sc.grade) AS '最高分',
+    MIN(sc.grade) AS '最低分'
+  FROM student AS st
+  LEFT JOIN score AS sc ON st.sno = sc.sno
+  WHERE st.sno = p_sno
+  GROUP BY st.sno, st.sname, st.sdept;
+END&&
+DELIMITER ;
+
+分析：
+- DECLARE v_count INT DEFAULT 0;
+声明一个名为 v_count 的局部变量，类型是整数，初始值为 0。它用来暂存查询到的学生数量。DECLARE 要放在 BEGIN 后、其他可执行语句前。
+
+- SELECT COUNT(*) INTO v_count
+统计查询结果的行数，并把结果存进变量 v_count。这里的 COUNT(*) 统计符合条件的学生数量；INTO v_count 表示把统计值赋给变量。
+
+- if判断
+如果 v_count 等于 0，说明该学生不存在，通过 SIGNAL 抛出错误信息“学号不存在”。
+
+- 查询输入的学号是否在表中存在。至此检验部分完成，开始查询学生信息。
+
+- FROM student AS st
+从 student 表查询，并给它取别名 st。后续写 st.sname 就代表 student 表的 sname 字段。
+tips：这里查询的原理是 ， SELETE开始查询操作 ，走完后面的条件（FROM，WHERE，LEFT那些）， 再回去读SELETE（）里的数据 ，所以这里取st，sc别名没问题
+
+- LEFT JOIN score AS sc ON st.sno = sc.sno
+按学号把学生表和成绩表连接起来，sc 是 score 表的别名。LEFT JOIN 会保留学生信息；即使该学生没有成绩记录，也能查到学生这一行，此时课程数为 0，平均分、最高分和最低分会是 NULL。
+也就是用学生表 student 的学号 st.sno，去成绩表 score 中找学号 sc.sno 相同的记录。
+
+- WHERE st.sno = p_sno
+只统计输入学号对应的学生。
+
+- 创建成功后，可以这样调用：
+CALL sp_student_report('学号');
+
+-------------------------------------------------------
+
+
+## ----------------------触发器编程题 1-------------------
+
+题目：在 `score` 表上创建 `BEFORE INSERT` 触发器 `trg_score_check`，要求：
+1. 若插入的 `grade` 小于 0，则自动改为 0；
+2. 若 `grade` 大于 100，则自动改为 100；
+3. 若 `grade` 为 NULL，则自动改为 0。
+说明：使用 `BEFORE INSERT` + `SET NEW.grade` 实现“静默修正”，而不是报错。
+解答：
+USE exam_db;
+DROP TRIGGER IF EXISTS trg_score_check;
+DELIMITER &&
+CREATE TRIGGER trg_score_check
+BEFORE INSERT ON score
+FOR EACH ROW
+BEGIN
+  IF NEW.grade IS NULL OR NEW.grade < 0 THEN
+    SET NEW.grade = 0;
+  ELSEIF NEW.grade > 100 THEN
+    SET NEW.grade = 100;
+  END IF;
+END&&
+DELIMITER ;
+
+------------------------------------------------------
+
+
+## ----------------------触发器编程题 2-------------------
+题目：在 `student` 表上创建 `BEFORE DELETE` 触发器 `trg_student_del`，要求：
+1. 删除学生前，先删除该学生在 `score` 表中的所有成绩记录；
+2. 防止因外键约束导致删除失败。
+说明：`score.sno` 外键引用了 `student.sno`，若不先清理子表，直接删除学生会因外键约束报错；用 `BEFORE DELETE` 触发器先删子表记录即可。
+解答：
+USE exam_db;
+DROP TRIGGER IF EXISTS trg_student_del;
+DELIMITER &&
+CREATE TRIGGER trg_student_del
+BEFORE DELETE ON student
+FOR EACH ROW
+BEGIN
+  DELETE FROM score
+  WHERE sno = OLD.sno;
+END&&
+DELIMITER ;
+
+验证：
+START TRANSACTION;
+DELETE FROM student
+WHERE sno = 'S01';
+-- 这两个查询都应查不到记录
+SELECT * FROM student WHERE sno = 'S01';
+SELECT * FROM score WHERE sno = 'S01';
+ROLLBACK;
+------------------------------------------------------
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
