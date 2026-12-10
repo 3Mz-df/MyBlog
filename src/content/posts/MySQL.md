@@ -11,59 +11,64 @@ slug: mysql-basic
 ---
 ## 存储过程
 创建存储过程，根据输入部门编号，查询指定部门下的员工信息
-​DELIMITER &&
+```sql
+DELIMITER &&
 CREATE PROCEDURE pro_get_emp(IN p_dept_id INT)
 BEGIN 
-     SELECT id, name, job, salary
+    SELECT id, name, job, salary
      FROM emp
      WHERE dept_id = p_dept_id;
 END&&
 DELIMITER;
+```
 
-- DELIMITER &&
+- `DELIMITER &&`
 把结束符号改为&&
 
-- CREATE PROCEDURE pro_get_emp(IN p_dept_id INT)
+- `CREATE PROCEDURE pro_get_emp(IN p_dept_id INT)`
 创建存储过程，参数为p_dept_id，返回该部门下的员工信息
 
-- BEGIN 
+- `BEGIN`
 开始存储过程
 
-- SELECT id, name, job, salary
+- `SELECT id, name, job, salary`
 查询员工信息
 
-- FROM emp
+- `FROM emp`
 从emp表中查询
 
-- WHERE dept_id = p_dept_id
+- `WHERE dept_id = p_dept_id`
 查询该部门下的员工信息
 
-- END&&
+- `END&&`
 结束存储过程
 
-- DELIMITER;
+- `DELIMITER;`
 把结束符号改为分号
 
 
 
 
 创建存储过程，根据输入部门编号，用OUT参数返回该部门人数
-​DELIMITER &&
+```sql
+DELIMITER &&
 CREATE PROCEDURE pro_emp_count(
     IN id2 INT,
     OUT count INT
 )
 BEGIN
-   SELECT COUNT(*) INTO count
-   FROM emp
-   WHERE dept_id = id2;
+    SELECT COUNT(*) INTO count
+    FROM emp
+    WHERE dept_id = id2;
 END&&
 DELIMITER;
+```
 
 
 
  
 创建存储函数，根据输入姓名返回工资
+```sql
 DELIMITER &&
 CREATE FUNCTION func_emp_sal(name2 VARCHAR(50))
 RETURNS DECIMAL(10,2)
@@ -75,26 +80,28 @@ BEGIN
     RETURN emp_salary;
 END&&
 DELIMITER;
+```
 
-- RETURNS DECIMAL(10, 2)
+- `RETURNS DECIMAL(10, 2)`
 声明返回值为保留两位小数的数值。
 
-- DECLARE
+- `DECLARE`
 声明变量
 
-- DECIMAL(10,2)
+- `DECIMAL(10,2)`
 最多存 10 位数字，其中小数占 2 位，即整数最多 8 位
 
-- DEFAULT NULL	
+- `DEFAULT NULL`
 初始值为空，表示暂时没有工资数据
 
-- READS SQL DATA
+- `READS SQL DATA`
 针对函数的特殊声明，表示该函数只会读取数据不会修改数据库中的数据
 
 
 
 
 创建一个名为 `func_annual_sal` 的存储函数，根据输入的员工姓名，返回该员工的年薪（工资 × 12）。如果工资为空，返回0。
+```sql
 DELIMITER &&
 CREATE FUNCTION func_annual_sal(name2 VARCHAR(50))
 RETURNS DECIMAL(12,2)
@@ -107,23 +114,27 @@ BEGIN
     RETURN IFNULL(emp_salary, 0) * 12;
 END&&
 DELIMITER ;
+```
 
-- IFNULL的用法
+- `IFNULL()`的用法
 IFNULL() 函数用于返回第一个非 NULL 值。如果参数是NULL返回第二个数，如果参数都是 NULL，则返回 NULL。
 
 
 
 
 tips：IF语句的用法
+```sql
 IF ... THEN ...；
 ELSEIF ... THEN ...；
 ELSE ...；
 END IF;
+```
 
 
 
 
 创建一个名为 `proc_calc_sum` 的存储过程，使用LOOP循环计算1到100的累加和，并输出结果。
+```sql
 DELIMITER &&
 CREATE PROCEDURE proc_calc_sum()
 BEGIN
@@ -139,14 +150,16 @@ BEGIN
     SELECT total AS 累加和;
 END&&
 DELIMITER ;
+```
 
-- sum_loop: LOOP
+- `sum_loop: LOOP`
 开启一个名为sum_loop的循环
 
 
 
 
 在员工表 `emp` 上创建一个名为 `trig_emp_delete` 的触发器，当删除员工记录时，自动将被删除的员工信息插入到备份表 `emp_del` 中（假设 `emp_del` 表已存在，结构与 `emp` 相同）。
+```sql
 DELIMITER &&
 CREATE TRIGGER trig_emp_delete
 AFTER DELETE ON emp
@@ -156,17 +169,19 @@ BEGIN
     VALUES (OLD.id, OLD.name, OLD.job, OLD.salary, OLD.dept_id);
 END&&
 DELIMITER ;
+```
 
-- AFTER DELETE ON emp：删除员工后执行。
+- `AFTER DELETE ON emp`：删除员工后执行。
 
-- FOR EACH ROW：每删除一行，就执行一次。
+- `FOR EACH ROW`：每删除一行，就执行一次。
 
-- OLD.字段名：获取被删除员工原来的数据，插入备份表。
+- `OLD.字段名`：获取被删除员工原来的数据，插入备份表。
 
 
 
 
 在员工表 `emp` 上创建一个名为 `trig_salary_update` 的触发器，当更新员工工资时，自动记录工资变更日志到 `emp_salary_log` 表（包含员工编号、姓名、旧工资、新工资、变更时间）。
+```sql
 DELIMITER &&
 CREATE TRIGGER trig_salary_update
 AFTER UPDATE ON emp
@@ -180,19 +195,21 @@ BEGIN
     END IF;
 END&&
 DELIMITER ;
+```
 
-- OLD.salary：修改前的工资。
+- `OLD.salary`：修改前的工资。
 
-- NEW.salary：修改后的工资。
+- `NEW.salary`：修改后的工资。
 
-- NOW()：当前时间。
+- `NOW()`：当前时间。
 
-- NOT (OLD.salary <=> NEW.salary)：判断工资是否发生变化，也能处理工资为 NULL 的情况。
+- `NOT (OLD.salary <=> NEW.salary)`：判断工资是否发生变化，也能处理工资为 NULL 的情况。
 
 
 
 
 创建一个名为 `proc_emp_cursor` 的存储过程，使用游标遍历员工表，将工资大于3000的员工编号和姓名输出。
+```sql
 DELIMITER &&
 
 CREATE PROCEDURE proc_emp_cursor()
@@ -226,14 +243,15 @@ BEGIN
 END&&
 
 DELIMITER ;
+```
 
-- FETCH：每次取一名员工的数据。
+- `FETCH`：每次取一名员工的数据。
 
-- NOT FOUND 处理程序：没有下一行时，把 done 设为 1。
+- `NOT FOUND` 处理程序：没有下一行时，把 done 设为 1。
 
-- IF done = 1：数据读完，退出循环。
+- `IF done = 1`：数据读完，退出循环。
 
-- IF emp_salary > 3000：符合条件才输出编号和姓名。
+- `IF emp_salary > 3000`：符合条件才输出编号和姓名。
 
 注意：这里每位符合条件的员工会单独输出一个结果集。
 
@@ -241,7 +259,7 @@ DELIMITER ;
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ## 大二上期末考5卷 知识点速记
-- net start mysql
+- `net start mysql`
 启动MySQL服务
 
 - 默认提供用户
@@ -279,13 +297,13 @@ value和values都可以，必须要有一个
 
 - 内连接（INNER JOIN）
 
-- 游标（CURSOR）
-打开游标：OPEN 游标名;
-关闭游标：CLOSE 游标名;
+- 游标（`CURSOR`）
+打开游标：`OPEN 游标名;`
+关闭游标：`CLOSE 游标名;`
 DECLARE 声明 → OPEN 打开 → FETCH 读取 → CLOSE 关闭。
 
 - 备份。同时备份两个数据库
-mysqldump -uroot -pitcast --databases mydb1 mydb2 > D:/backup.sql
+`mysqldump -uroot -pitcast --databases mydb1 mydb2 > D:/backup.sql`
 多个数据库名之间用空格分隔，不能用逗号。
 如果不加 --databases，mydb1 会被当作数据库名，mydb2 会被当作该数据库中的表名。
 
@@ -297,30 +315,30 @@ mysqldump -uroot -pitcast --databases mydb1 mydb2 > D:/backup.sql
 
 - MySQL 安装目录下的 bin 文件夹存放可执行文件
 
-- IF NOT EXISTS
-如果表不存在，才创建。CREATE DATABASE IF NOT EXISTS bms;
+- `IF NOT EXISTS`
+如果表不存在，才创建。`CREATE DATABASE IF NOT EXISTS bms;`
 
 - 小数的表示
 浮点数 FLOAT，DOUBLE 保存近似值
 定点数 DECIMAL 保存精确值
 
 - 删除表中数据
-DELETE FROM 表名 WHERE 条件;
+`DELETE FROM 表名 WHERE 条件;`
 
 - 数据还原
 可以用mysql命令和REPLACE命令实现
 
 - 收回指定用户指定权限
-REVOKE
-REVOKE 权限 FROM 用户名@主机名;
+`REVOKE`
+`REVOKE 权限 FROM 用户名@主机名;`
 
 - 授权指定用户指定权限
-GRANT
-GRANT 权限 ON 数据库名.表名 TO 用户名@主机名;
+`GRANT`
+`GRANT 权限 ON 数据库名.表名 TO 用户名@主机名;`
 
 - 自动递增字段
-  AUTO_INCREMENT
-  一个数据表中只能有一个字段设置AUTO_INCREMENT 大多数给主键设置
+  `AUTO_INCREMENT`
+  一个数据表中只能有一个字段设置`AUTO_INCREMENT` 大多数给主键设置
 
 - 简述数据库管理系统的概念及其主要功能
 **数据库管理系统（DBMS）**是位于用户与数据库之间的软件，用于建立、使用和维护数据库，并统一管理数据库中的数据。
@@ -338,6 +356,7 @@ GRANT 权限 ON 数据库名.表名 TO 用户名@主机名;
 
 ## ------------------------基础编程题-------------------
 - 写出创建学生表student的SQL语句，要求包含学号（id，主键，自动增长）、姓名（name，非空）、性别（gender）、年龄（age）、班级（class）。
+```sql
 CREATE TABLE student (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
@@ -345,12 +364,17 @@ CREATE TABLE student (
     age INT,
     class VARCHAR(10)
 )
+```
 
 - 写出查询学生表中年龄大于18岁且性别为"男"的所有学生信息的SQL语句。
+```sql
 SELECT * FROM student WHERE age > 18 AND gender = "男";
+```
 
 - 写出将学生表中所有学生的年龄增加1岁的UPDATE语句。
+```sql
 UPDATE student SET age = age + 1;
+```
 -------------------------------------------------------
 
 
@@ -361,34 +385,36 @@ UPDATE student SET age = age + 1;
 2. 已修课程门数、平均分、最高分、最低分；
 3. 若该学生不存在，通过 `SIGNAL SQLSTATE '45000'` 抛出错误信息“学号不存在”。
 解答：
+```sql
 DELIMITER &&
 CREATE PROCEDURE sp_student_report(IN p_sno VARCHAR(10))
 BEGIN
-  DECLARE v_count INT DEFAULT 0;
+    DECLARE v_count INT DEFAULT 0;
 
-  SELECT COUNT(*)
-  INTO v_count
-  FROM student
-  WHERE sno = p_sno;
+    SELECT COUNT(*)
+    INTO v_count
+    FROM student
+    WHERE sno = p_sno;
 
-  IF v_count = 0 THEN
-    SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = '学号不存在';
-  END IF;
+    IF v_count = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = '学号不存在';
+    END IF;
 
-  SELECT 
-    st.sname AS '姓名',
-    st.sdept AS '院系',
-    COUNT(sc.cno) AS '已修课程门数',
-    ROUND(AVG(sc.grade), 2) AS '平均分',
-    MAX(sc.grade) AS '最高分',
-    MIN(sc.grade) AS '最低分'
-  FROM student AS st
-  LEFT JOIN score AS sc ON st.sno = sc.sno
-  WHERE st.sno = p_sno
-  GROUP BY st.sno, st.sname, st.sdept;
+    SELECT
+        st.sname AS '姓名',
+        st.sdept AS '院系',
+        COUNT(sc.cno) AS '已修课程门数',
+        ROUND(AVG(sc.grade), 2) AS '平均分',
+        MAX(sc.grade) AS '最高分',
+        MIN(sc.grade) AS '最低分'
+    FROM student AS st
+    LEFT JOIN score AS sc ON st.sno = sc.sno
+    WHERE st.sno = p_sno
+    GROUP BY st.sno, st.sname, st.sdept;
 END&&
 DELIMITER ;
+```
 
 分析：
 - DECLARE v_count INT DEFAULT 0;
@@ -427,6 +453,7 @@ CALL sp_student_report('学号');
 3. 若 `grade` 为 NULL，则自动改为 0。
 说明：使用 `BEFORE INSERT` + `SET NEW.grade` 实现“静默修正”，而不是报错。
 解答：
+```sql
 USE exam_db;
 DROP TRIGGER IF EXISTS trg_score_check;
 DELIMITER &&
@@ -434,13 +461,14 @@ CREATE TRIGGER trg_score_check
 BEFORE INSERT ON score
 FOR EACH ROW
 BEGIN
-  IF NEW.grade IS NULL OR NEW.grade < 0 THEN
-    SET NEW.grade = 0;
-  ELSEIF NEW.grade > 100 THEN
-    SET NEW.grade = 100;
-  END IF;
+    IF NEW.grade IS NULL OR NEW.grade < 0 THEN
+        SET NEW.grade = 0;
+    ELSEIF NEW.grade > 100 THEN
+        SET NEW.grade = 100;
+    END IF;
 END&&
 DELIMITER ;
+```
 
 ------------------------------------------------------
 
@@ -451,6 +479,7 @@ DELIMITER ;
 2. 防止因外键约束导致删除失败。
 说明：`score.sno` 外键引用了 `student.sno`，若不先清理子表，直接删除学生会因外键约束报错；用 `BEFORE DELETE` 触发器先删子表记录即可。
 解答：
+```sql
 USE exam_db;
 DROP TRIGGER IF EXISTS trg_student_del;
 DELIMITER &&
@@ -458,12 +487,14 @@ CREATE TRIGGER trg_student_del
 BEFORE DELETE ON student
 FOR EACH ROW
 BEGIN
-  DELETE FROM score
-  WHERE sno = OLD.sno;
+    DELETE FROM score
+    WHERE sno = OLD.sno;
 END&&
 DELIMITER ;
+```
 
 验证：
+```sql
 START TRANSACTION;
 DELETE FROM student
 WHERE sno = 'S01';
@@ -471,6 +502,7 @@ WHERE sno = 'S01';
 SELECT * FROM student WHERE sno = 'S01';
 SELECT * FROM score WHERE sno = 'S01';
 ROLLBACK;
+```
 ------------------------------------------------------
 
 

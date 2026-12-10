@@ -152,6 +152,33 @@
   }
 }
 
+.dark .custom-md.mysql-readable {
+  --tw-prose-body: #f3f4f6;
+  --tw-prose-invert-body: #f3f4f6;
+  --tw-prose-code: #f9fafb;
+  --tw-prose-invert-code: #f9fafb;
+}
+
+.dark .custom-md.mysql-readable code:not(pre code) {
+  color: #f9fafb;
+}
+
+@media (max-width: 640px) {
+  .custom-md.mysql-readable {
+    font-size: 1rem;
+    line-height: 1.85;
+  }
+
+  .custom-md.mysql-readable .expressive-code {
+    font-size: 15px;
+  }
+
+  .custom-md.mysql-readable .expressive-code .frame pre {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 
 .custom-md {
   table {

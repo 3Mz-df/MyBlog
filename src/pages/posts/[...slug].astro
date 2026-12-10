@@ -105,6 +105,10 @@ const jsonLd = {
 };
 
 const relatedPosts = await getRelatedPosts(entry, 5);
+const markdownClass =
+	entry.data.slug === "mysql-basic"
+		? "mb-6 markdown-content onload-animation mysql-readable"
+		: "mb-6 markdown-content onload-animation";
 ---
 
 <MainGridLayout
@@ -392,7 +396,7 @@ const relatedPosts = await getRelatedPosts(entry, 5);
         </EncryptedPost>
       ) : (
         <>
-          <Markdown class="mb-6 markdown-content onload-animation">
+          <Markdown class={markdownClass}>
             <Content />
           </Markdown>
 
