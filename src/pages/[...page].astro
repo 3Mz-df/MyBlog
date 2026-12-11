@@ -1,19 +1,31 @@
 ---
+import type { CollectionEntry } from "astro:content";
+import type { GetStaticPaths, Page } from "astro";
+import Pagination from "@/components/common/Pagination.astro";
 import PostCard from "@/components/layout/PostCard.astro";
+import { siteConfig } from "@/config";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug, url } from "@/utils/url-utils";
 
-// 首页只展示最近更新的十篇，未填写更新时间时使用发布日期。
-const posts = (await getSortedPosts())
-	.sort(
+export const getStaticPaths = (async ({ paginate }) => {
+	// 全部文章按修改时间倒序排列，未填写时使用发布日期。
+	const posts = (await getSortedPosts()).sort(
 		(a, b) =>
 			(b.data.updated ?? b.data.published).getTime() -
 				(a.data.updated ?? a.data.published).getTime() ||
 			b.data.published.getTime() - a.data.published.getTime() ||
 			a.id.localeCompare(b.id),
-	)
-	.slice(0, 10);
+	);
+	return paginate(posts, { pageSize: siteConfig.pagination.postsPerPage });
+}) satisfies GetStaticPaths;
+
+interface Props {
+	page: Page<CollectionEntry<"posts">>;
+}
+
+const { page } = Astro.props;
+const posts = page.data;
 
 const interval = 50;
 ---
@@ -48,6 +60,9 @@ const interval = 50;
       ))}
     </div>
   </section>
+  {page.lastPage > 1 && (
+    <Pagination page={page} class="mx-auto" />
+  )}
 </MainGridLayout>
 
 <style>
