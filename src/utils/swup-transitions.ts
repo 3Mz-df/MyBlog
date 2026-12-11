@@ -66,6 +66,11 @@ function finishProgressBar(): void {
  * 注册 link:click / content:replace / visit:start / page:view / visit:end 钩子。
  */
 function registerSwupHooks(): void {
+	// 原生 #blog 跳转的历史记录没有 source；跨页返回时仍需让 Swup 恢复内容。
+	// 同页锚点由 Swup 自身的 URL 比较跳过，其他组件标记的记录仍不接管。
+	window.swup.options.skipPopStateHandling = (event: PopStateEvent) =>
+		event.state?.source !== undefined && event.state.source !== "swup";
+
 	// 非首页全屏模式与 overlay 一致（内容在最上面），首页 hero 结构回顶即可，
 	// 均无需自定义 swup 回顶行为，保留默认滚动到顶部
 	// TODO: temp solution to change the height of the banner
