@@ -17,10 +17,6 @@ const pages = resolvePageToggles({
 
 	// ── 我的 (My) ──────────────────────────────────
 
-	// 动态页面开关
-	dynamic: true,
-	// 相册页面开关
-	gallery: true,
 	// 书签导航页面开关
 	booknav: true,
 	// 哔哩哔哩追番页面开关
