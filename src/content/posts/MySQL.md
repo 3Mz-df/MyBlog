@@ -259,7 +259,7 @@ DELIMITER ;
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ## 大二上期末考5卷 知识点速记
----------------------------
+## -------------------------------------第一套-------------------------------------
 ## 选择填空判断
 - `net start mysql`
 启动MySQL服务
@@ -342,7 +342,9 @@ DECLARE 声明 → OPEN 打开 → FETCH 读取 → CLOSE 关闭。
   `AUTO_INCREMENT`
   一个数据表中只能有一个字段设置`AUTO_INCREMENT` 大多数给主键设置
 
--------------------------
+
+
+
 ## 简答题
 - 简述数据库管理系统的概念及其主要功能
 **数据库管理系统（DBMS）**是位于用户与数据库之间的软件，用于建立、使用和维护数据库，并统一管理数据库中的数据。
@@ -358,7 +360,10 @@ DECLARE 声明 → OPEN 打开 → FETCH 读取 → CLOSE 关闭。
 **优点：**索引能加快数据查询速度，减少查找数据时需要扫描的记录；也能帮助数据库更快地完成排序和表连接。
 **缺点：**索引需要占用额外的存储空间；插入、更新和删除数据时，数据库还要维护索引，因此会增加操作开销。索引过多或设计不合理，也可能降低性能。
 
-## ------------------------基础编程题-------------------
+
+
+
+## 基础编程题
 - 写出创建学生表student的SQL语句，要求包含学号（id，主键，自动增长）、姓名（name，非空）、性别（gender）、年龄（age）、班级（class）。
 ```sql
 CREATE TABLE student (
@@ -379,10 +384,11 @@ SELECT * FROM student WHERE age > 18 AND gender = "男";
 ```sql
 UPDATE student SET age = age + 1;
 ```
--------------------------------------------------------
 
 
-## ----------------------存储过程编程题-------------------
+
+
+## 存储过程编程题
 
 - 创建一个存储过程 `sp_student_report`，输入学生学号，输出该学生的：
 1. 姓名、院系；
@@ -446,11 +452,10 @@ tips：这里查询的原理是 ， SELETE开始查询操作 ，走完后面的�
 - 创建成功后，可以这样调用：
 CALL sp_student_report('学号');
 
--------------------------------------------------------
 
 
-## ----------------------触发器编程题 1-------------------
 
+## 触发器编程题 1
 题目：在 `score` 表上创建 `BEFORE INSERT` 触发器 `trg_score_check`，要求：
 1. 若插入的 `grade` 小于 0，则自动改为 0；
 2. 若 `grade` 大于 100，则自动改为 100；
@@ -474,10 +479,10 @@ END&&
 DELIMITER ;
 ```
 
-------------------------------------------------------
 
 
-## ----------------------触发器编程题 2-------------------
+
+## 触发器编程题 2
 题目：在 `student` 表上创建 `BEFORE DELETE` 触发器 `trg_student_del`，要求：
 1. 删除学生前，先删除该学生在 `score` 表中的所有成绩记录；
 2. 防止因外键约束导致删除失败。
@@ -507,7 +512,6 @@ SELECT * FROM student WHERE sno = 'S01';
 SELECT * FROM score WHERE sno = 'S01';
 ROLLBACK;
 ```
-------------------------------------------------------
 
 
 
@@ -544,4 +548,149 @@ EX是TS 哈哈
 
 - 简述视图的优点。
 视图可以简化查询，把常用的多表连接或统计封装起来，使用时直接查询视图。视图也可以保护敏感数据，通过权限设置，让用户只看到视图中提供的行和列。
+
+
+
+
+## 存储过程1
+创建一个存储过程 
+p_get_student_avg
+，输入学生学号（IN 参数），输出该学生的姓名（OUT 参数）和平均成绩（OUT 参数）。若该学生不存在，将姓名置为 
+'NOT FOUND'
+，平均成绩置为 
+NULL
+。
+
+解答：
+DELIMITER &&
+CREATE PROCEDURE p_get_student_avg(
+IN p_sno VARCHAR(10),
+OUT p_sname VARCHAR(20),
+OUT p_avg DECIMAL(6,2)
+)
+BEGIN
+IF EXISTE (
+    SELECT 1 FROM student WHERE sno = p_sno
+) THEN
+    SELECT sname INTO p_sname
+    FROM student
+    WHERE sno = p_sno;
+
+    SELECT AVG(grade) INTO p_avg 
+    FROM score
+    WHERE sno = p_sno;
+ELSE
+    SET p_sname = ‘NOT FOUND’;
+    SET p_avg = NULL;
+END IF;
+END&&
+DELIMITER ;
+
+- AVG(grade)
+直接取平均值
+
+- 关于成绩表grade的整列数据
+FOREIGN KEY (sno) REFERENCES student(sno),
+FOREIGN KEY (cno) REFERENCES course(cno)
+这样实现，比如学号1的123课程的成绩就可以统一放在grade列中。
+![alt text](image-16.png)
+
+
+
+
+## 存储过程2
+ 创建一个存储过程 
+p_add_score
+，输入学号、课程号和成绩，向 score 表插入一条记录。要求：
+1、若学号或课程号不存在，抛出错误提示；
+2、若成绩不在 0~100 之间，抛出错误提示；
+3、若记录已存在则更新成绩。
+
+解答：
+DELIMITER &&
+
+CREATE PROCEDURE p_add_score(
+    IN p_sno VARCHAR(10),
+    IN p_cno VARCHAR(10),
+    IN p_grade DECIMAL(5,1)
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM student WHERE sno = p_sno
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '学号不存在';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM course WHERE cno = p_cno
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '课程号不存在';
+    END IF;
+
+    IF p_grade IS NULL OR p_grade < 0 OR p_grade > 100 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '成绩不能为空，且必须在0到100之间';
+    END IF;
+
+    INSERT INTO score (sno, cno, grade)
+    VALUES (p_sno, p_cno, p_grade)
+    ON DUPLICATE KEY UPDATE grade = p_grade;
+END&&
+
+DELIMITER ;
+
+- SIGNAL：主动抛出异常。
+
+- SQLSTATE '45000'：指定异常类型，45000 是常用的用户自定义异常状态码。
+
+- MESSAGE_TEXT：设置具体的错误提示。
+
+- ON DUPLICATE KEY UPDATE grade = p_grade;
+如果插入时发生主键或唯一键冲突（插入的位置已经有了数据），就改为更新已有记录的 grade。
+
+
+
+
+## ------------------------------第三套-----------------------------------------------、
+## 选择填空判断
+- 隔离
+READ UNCOMMITTED
+可能脏读 可能不可重复读 可能幻读
+允许读取其他事务尚未提交的数据，因此不能避免脏读。
+READ COMMITTED
+避免脏读 可能不可重复读 可能幻读
+只能读取已提交的数据；其他事务提交后，再查可能看到变化。
+REPEATABLE READ
+避免脏读 避免不可重复读 可能幻读
+同一事务里的普通查询通常读取一致的快照。（同一事务两次查询结果相同，即使第二次查询时有别的事务提交了数据）
+SERIALIZABLE
+全部避免
+等级最好，性能最低
+
+- LIMIT 1,4
+从第2条开始查询4条记录
+1 是偏移量（跳过第一条），4 是返回条数，所以从第 2 条开始查 4 条。
+
+- CASE 是条件控制结构
+没有循环
+
+- SELECT func_a()
+存储函数可在表达式中调用
+
+- CALL
+用来调用存储过程。
+
+- 查询root用户权限
+SHOW GRANTS FOR 'root'@'localhost'
+
+-  使用UPDATE语句修改root用户的密码时，操作的表是
+mysql.user
+
+- 在命令行窗口中使用mysql命令还原数据时
+不需要登录数据库
+source命令需要
+
+- 默认自动提交
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
