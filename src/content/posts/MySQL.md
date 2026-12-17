@@ -540,11 +540,11 @@ EX是TS 哈哈
 
 ## 简答题
 - 简述数据库系统的组成部分。
-数据库系统主要由数据库、数据库管理系统、数据库应用程序和相关人员组成，并由计算机硬件和操作系统提供运行环境。
+数据库系统主要由数据库、数据库管理系统、数据库应用程序和相关人员组成.
 
 - 简述内连接查询和外连接查询的区别
 内连接（INNER JOIN）只返回两表中满足连接条件的记录。
-外连接还会保留指定一侧未匹配的记录，另一侧的字段用 NULL 填充。LEFT JOIN 保留左表，RIGHT JOIN 保留右表。
+外连接会返回一表全部记录，另一表返回满足条件的结果。LEFT JOIN 返回左表全部；RIGHT JOIN返回右表全部；
 
 - 简述视图的优点。
 视图可以简化查询，把常用的多表连接或统计封装起来，使用时直接查询视图。视图也可以保护敏感数据，通过权限设置，让用户只看到视图中提供的行和列。
@@ -562,6 +562,7 @@ NULL
 。
 
 解答：
+```sql
 DELIMITER &&
 CREATE PROCEDURE p_get_student_avg(
 IN p_sno VARCHAR(10),
@@ -585,6 +586,7 @@ ELSE
 END IF;
 END&&
 DELIMITER ;
+```
 
 - AVG(grade)
 直接取平均值
@@ -607,6 +609,7 @@ p_add_score
 3、若记录已存在则更新成绩。
 
 解答：
+```sql
 DELIMITER &&
 
 CREATE PROCEDURE p_add_score(
@@ -638,8 +641,8 @@ BEGIN
     VALUES (p_sno, p_cno, p_grade)
     ON DUPLICATE KEY UPDATE grade = p_grade;
 END&&
-
 DELIMITER ;
+```
 
 - SIGNAL：主动抛出异常。
 
@@ -721,6 +724,7 @@ source命令需要
 
 ## 基础编程题
 1. 写出创建员工表emp的SQL语句，包含员工编号（empno，主键）、员工姓名（ename，唯一，非空）、职位（job，非空）、工资（sal）、部门编号（deptno）。
+```sql
 CREATE TABLE emp (
     empno INT PRIMARY KEY,
     ename VARCHAR(10) NOT NULL UNIQUE,
@@ -728,14 +732,19 @@ CREATE TABLE emp (
     sal INT,
     deptno INT
 );
+```
 
 2. 写出查询每个部门的平均工资的SQL语句（使用分组查询）。
+```sql
 SELECT deptno, AVG(sal) AS avg_sal
 FROM emp
 GROUP BY deptno;
+```
 
 3. 写出查询工资大于3000的员工及其部门名称的SQL语句（使用内连接查询emp表和dept表）。
+```sql
 SELECT e.*, d.dname FROM emp AS e INNER JOIN dept AS d ON e.deptno = d.deptno WHERE e.sal > 3000;
+``` 
 
 
 
@@ -768,6 +777,7 @@ CREATE TABLE score (
     FOREIGN KEY (cno) REFERENCES course(cno)
 );
 1、创建一个视图 v_student_avg，统计每个学生的学号、姓名、平均成绩和选课门数。
+```sql
 CREATE OR REPLACE VIEW v_student_avg AS
 SELECT
     s.sno,
@@ -777,11 +787,13 @@ SELECT
 FROM student AS s
 LEFT JOIN score AS sc ON s.sno = sc.sno
 GROUP BY s.sno, s.sname;
+``` 
 
 
 
 
 2、创建一个视图 v_course_stat，统计每门课程的课程号、课程名、选课人数和平均分。
+```sql
 CREATE OR REPLACE VIEW v_course_stat AS
 SELECT
     c.cno,
@@ -791,6 +803,7 @@ SELECT
 FROM course AS c
 LEFT JOIN score AS sc ON c.cno = sc.cno
 GROUP BY c.cno, c.cname;
+``` 
 
 
 
@@ -843,13 +856,25 @@ MySQL 事务的隔离级别及特点
 
 ## 基础编程题
 1. 写出创建图书表book的SQL语句，包含图书编号（id，主键，自动增长）、图书名称（name，非空，唯一）、价格（price）、出版日期（publish_date）、状态（state，默认值为'可借阅'）。
-
+```sql
+CREATE TABLE book(
+Id INT PRIMARY KEY AUTO_INCREMENT, 
+name VARCHAR(100) NOT NULL UNIQUE,
+price DECIMAL(10,2), 
+publish_date DATE,
+state VARCHAR(10) NOT NULL DEFAULT '可借阅'  
+);
+``` 
 
 2. 写出查询价格在30到60之间的所有图书信息的SQL语句。
-
+```sql
+SELECT * FROM book WHERE price BETWEEN 30 AND 60;
+``` 
 
 3. 写出将图书表中所有图书价格打8折的UPDATE语句。
-
+```sql
+UPDATE book SET price = price * 0.8;
+``` 
 
 
 
@@ -876,7 +901,8 @@ CHAR 是固定长度类型，VARCHAR 是可变长度类型。
 
 
 2. 简述主键约束和唯一约束的区别。
-每张表只能有一个主键约束，但主键可以由多个字段组成；一张表可以有多个唯一约束。二者都要求值唯一，主键字段不能为 NULL，而 MySQL 的唯一索引通常允许多个 NULL 值。
+每张表只能有一个主键约束，一张表可以有多个唯一约束。
+主键字段不能为 NULL，而唯一索引通常允许多个 NULL 值。
 
 3. 简述数据库备份的常用方法及其作用。
 常用备份方法包括使用 mysqldump 进行逻辑备份，以及使用备份工具或复制数据文件进行物理备份。备份可用于数据误删、损坏或系统故障后的恢复，也可用于迁移数据。
@@ -885,6 +911,7 @@ CHAR 是固定长度类型，VARCHAR 是可变长度类型。
 
 ## 基础编程题
 1. 写出创建订单表orders的SQL语句，包含订单编号（id，主键，自动增长）、客户姓名（customer_name，非空）、订单金额（amount）、下单日期（order_date）、状态（status，默认值为'待处理'）。
+```sql
 CREATE TABLE orders (
     id INT PRIMARY KEY AUTO_INCREMENT,
     customer_name VARCHAR(20) NOT NULL,
@@ -892,16 +919,21 @@ CREATE TABLE orders (
     order_date DATE,
     status VARCHAR(10) DEFAULT '待处理'
 );
+``` 
 
 2. 写出查询订单金额大于1000元的所有订单信息的SQL语句。
+```sql  
 SELECT *
 FROM orders
 WHERE amount > 1000;
+``` 
 
 3. 写出查询每个客户的订单总金额的SQL语句。
+```sql                          
 SELECT customer_name, SUM(amount) AS total_amount
 FROM orders
 GROUP BY customer_name;
+``` 
 
 - 注意要按客户分组，不然SUM（）只会算出订单总额
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
