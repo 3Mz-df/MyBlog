@@ -3143,7 +3143,95 @@ Controller 返回成功结果
 
 
 
-## 
+
+
+
+
+---------------------------------------
+## 按套餐id查询课程-Service
+ /** 根据套餐 ID 查询关联的课程列表。 */
+    List<EduCourse> listPackageCourses(Long packageId);
+
+
+
+
+## 按套餐id查询课程-实现
+/**
+     * 查询课程套餐
+     * @param packageId
+     * @return
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<EduCourse> listPackageCourses(Long packageId) {
+        if (packageId == null || packageId <= 0) {
+            throw new BizException(ResultCode.VALIDATE_FAILED, "套餐id必须是正数");
+        }
+        if (eduPackageMapper.selectById(packageId) == null) {
+            throw new BizException(ResultCode.NOT_FOUND, "套餐不存在");
+        }
+
+        // 中间表只记录关联，先查出这个套餐的课程 ID。
+        List<EduPackageCourse> relations = this.list(new LambdaQueryWrapper<EduPackageCourse>()
+                .select(EduPackageCourse::getCourseId)
+                .eq(EduPackageCourse::getPackageId, packageId));
+        if (relations.isEmpty()) {
+            return List.of();
+        }
+        List<Long> courseIds = new ArrayList<>(relations.size());
+        for (EduPackageCourse relation : relations) {
+            courseIds.add(relation.getCourseId());
+        }
+
+        // 按课程 ID 批量查询详情，让返回顺序保持一致。
+        return eduCourseMapper.selectList(new LambdaQueryWrapper<EduCourse>()
+                .in(EduCourse::getId, courseIds)
+                .orderByAsc(EduCourse::getId));
+    }
+
+
+
+
+## 按套餐id查询课程-Controller
+    /**
+     * 根据套餐id查询课程列表
+     * @param packageId
+     * @return
+     */
+    @GetMapping("/{packageId}/courses")
+    public Result<List<EduCourse>> listCourses(@PathVariable("packageId") Long packageId) {
+        List<EduCourse> courses = eduPackageCourseService.listPackageCourses(packageId);
+        return Result.success(courses);
+    }
+
+
+
+
+## 删除套餐时清理课程关联-注入Mapper用以操作中间表
+构造方法注入 EduPackageCourseMapper。（开头）
+// 用于删除当前套餐在中间表里的课程关联
+private final EduPackageCourseMapper eduPackageCourseMapper;
+
+public EduPackageServiceImpl(EduPackageCourseMapper eduPackageCourseMapper) {
+    this.eduPackageCourseMapper = eduPackageCourseMapper;
+}
+
+
+
+删除套餐方法里加：
+// 先从中间表清理当前套餐的关联，再删除套餐本身。
+        eduPackageCourseMapper.delete(new LambdaQueryWrapper<EduPackageCourse>()
+                .eq(EduPackageCourse::getPackageId, id));
+
+- 给 deletePackage() 加上 @Transactional，用 FOR UPDATE 锁定套餐，再检查状态。
+
+- deletePackage() 会先锁定套餐并检查状态，再在同一个事务里删除课程关联和套餐本身。课程本身会保留
+
+
+
+
+## 删除套餐-
+
 -------------------------------------------------------------------------------------------
 ## 前端
 
