@@ -117,6 +117,31 @@ body.is-home .ink-hero { display: grid; place-items: center; }
 		radial-gradient(40% 34% at 28% 66%, color-mix(in srgb, var(--ink-pigment) 4%, transparent), transparent 72%),
 		var(--ink-canvas-bg);
 }
+.ink-hero ink-hero-details { display: contents; }
+.ink-festival {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+.ink-festival-particle {
+	position: absolute;
+	top: -2rem;
+	left: var(--fall-x);
+	font: var(--fall-size)/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+	filter: saturate(0.65);
+	animation: ink-festival-fall var(--fall-duration) linear var(--fall-delay) infinite;
+	user-select: none;
+}
+ink-hero-details[data-paused] .ink-festival-particle { animation-play-state: paused; }
+@keyframes ink-festival-fall {
+	0% { transform: translate(0, 0) rotate(-12deg); opacity: 0; }
+	12%, 84% { opacity: 0.7; }
+	100% {
+		transform: translate(var(--fall-drift), calc(max(100svh, 36rem) + 4rem)) rotate(25deg);
+		opacity: 0;
+	}
+}
 .ink-hero-copy {
 	position: relative;
 	z-index: 2;
@@ -168,12 +193,22 @@ body.is-home .ink-hero { display: grid; place-items: center; }
 	position: absolute;
 	z-index: 2;
 	inset: auto 2rem 1.75rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
 	color: var(--ink-faint);
 	font: 0.64rem/1.5 var(--ink-mono);
 	letter-spacing: 0.12em;
 	pointer-events: none;
 }
 .ink-scroll-link { display: flex; gap: 0.9rem; color: var(--ink-muted); pointer-events: auto; }
+.ink-hero-clock {
+	color: var(--ink-muted);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.08em;
+	white-space: pre;
+}
 
 /* Compact, full width navigation, with the existing menus and search. */
 html[data-site-theme="night-ink"] #navbar > .ink-navbar-inner {
@@ -375,9 +410,35 @@ html[data-site-theme="night-ink"] .archive-post .shrink-0 { background: var(--bt
 	.ink-hero-title { font-size: clamp(8rem, 29vw, 15rem); }
 	.ink-hero-kicker { font-size: 0.58rem; letter-spacing: 0.25em; }
 	.ink-hero-description { font-size: 0.9rem; margin-bottom: 1.5rem; }
-	.ink-hero-copy { padding-top: 3rem; }
+	.ink-hero ink-hero-details { display: contents; }
+.ink-festival {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+.ink-festival-particle {
+	position: absolute;
+	top: -2rem;
+	left: var(--fall-x);
+	font: var(--fall-size)/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+	filter: saturate(0.65);
+	animation: ink-festival-fall var(--fall-duration) linear var(--fall-delay) infinite;
+	user-select: none;
+}
+ink-hero-details[data-paused] .ink-festival-particle { animation-play-state: paused; }
+@keyframes ink-festival-fall {
+	0% { transform: translate(0, 0) rotate(-12deg); opacity: 0; }
+	12%, 84% { opacity: 0.7; }
+	100% {
+		transform: translate(var(--fall-drift), calc(max(100svh, 36rem) + 4rem)) rotate(25deg);
+		opacity: 0;
+	}
+}
+.ink-hero-copy { padding-top: 3rem; }
 	.ink-read-link { font-size: 0.68rem; min-height: 3rem; }
 	.ink-hero-bottom { inset: auto 1.25rem 1.5rem; font-size: 0.6rem; }
+	.ink-festival-particle:nth-child(n + 9) { display: none; }
 	html[data-site-theme="night-ink"] #navbar > .ink-navbar-inner { padding-inline: 1.25rem; }
 	html[data-site-theme="night-ink"] .ink-content { padding-top: 6.5rem; }
 	html[data-site-theme="night-ink"] body.is-home .ink-content { padding-top: 2.5rem; }
@@ -398,4 +459,5 @@ html[data-site-theme="night-ink"] .archive-post .shrink-0 { background: var(--bt
 @media (prefers-reduced-motion: reduce) {
 	html[data-site-theme="night-ink"] { scroll-behavior: auto; }
 	.ink-hero *, .ink-fallback { transition: none; }
+	.ink-festival { display: none; }
 }

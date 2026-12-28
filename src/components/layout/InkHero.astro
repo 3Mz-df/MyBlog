@@ -1,4 +1,6 @@
 ---
+import { siteConfig } from "@/config";
+
 // Kept outside the Swup containers so returning home reuses the same simulation.
 ---
 
@@ -13,11 +15,16 @@
 			READ THE BLOG <span aria-hidden="true">↓</span>
 		</a>
 	</div>
-	<div class="ink-hero-bottom">
-		<a href="#blog" class="ink-scroll-link" data-no-swup>SCROLL <span aria-hidden="true">↓</span></a>
-	</div>
+	<ink-hero-details data-timezone={siteConfig.timezone ?? "UTC"} data-paused>
+		<div class="ink-festival" aria-hidden="true"></div>
+		<div class="ink-hero-bottom">
+			<a href="#blog" class="ink-scroll-link" data-no-swup>SCROLL <span aria-hidden="true">↓</span></a>
+			<time class="ink-hero-clock" hidden></time>
+		</div>
+	</ink-hero-details>
 </section>
 
 <script>
 	import "@/scripts/fluid-ink";
+	import "@/scripts/ink-hero-details";
 </script>

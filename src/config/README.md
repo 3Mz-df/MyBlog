@@ -55,7 +55,7 @@ import { profileConfig } from "@/config/profileConfig";
 | `commentConfig.ts` | 评论系统配置（Twikoo、Waline、Artalk、Giscus、Disqus） |
 | `coverImageConfig.ts` | 封面图配置（文章封面图、随机封面图 API） |
 | `displaySettingsConfig.ts` | 视图设置面板配置（面板总开关、各设置项开关） |
-| `effectsConfig.ts` | 动画特效配置（樱花数量、速度、尺寸等） |
+| `effectsConfig.ts` | 动画特效配置（樱花及首页节日飘落图案） |
 | `expressiveCodeConfig.ts` | 代码高亮配置（亮色/暗色主题、折叠、语言徽章） |
 | `fontConfig.ts` | 字体配置（字体列表、回退、预加载） |
 | `footerConfig.ts` | 页脚配置（自定义 HTML 注入，如备案号） |

@@ -1,4 +1,4 @@
-import type { SakuraConfig } from "../types/effectsConfig";
+import type { FestivalEffect, SakuraConfig } from "../types/effectsConfig";
 
 // 特效配置 - 集中管理所有动画特效
 
@@ -53,3 +53,16 @@ export const sakuraConfig: SakuraConfig = {
 	// 层级，确保樱花在合适的层级显示
 	zIndex: 100,
 };
+
+// 每个节日从前一天开始显示，连续七天。农历使用非闰月。
+export const festivalEffects: readonly FestivalEffect[] = [
+	{ calendar: "gregorian", month: 1, day: 1, symbols: ["🎆", "✨", "🎉"] },
+	{ calendar: "lunar", month: 1, day: 1, symbols: ["🧧", "🏮", "🧨"] },
+	{ calendar: "lunar", month: 8, day: 15, symbols: ["🌕", "🥮", "🐇"] },
+	{
+		calendar: "gregorian",
+		month: 12,
+		day: 25,
+		symbols: ["🎁", "🎄", "🦌", "❄️"],
+	},
+];

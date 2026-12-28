@@ -24,3 +24,10 @@ export type SakuraConfig = {
 	};
 	zIndex: number; // 层级，确保樱花在合适的层级显示
 };
+
+export type FestivalEffect = {
+	calendar: "gregorian" | "lunar";
+	month: number;
+	day: number;
+	symbols: readonly [string, ...string[]];
+};
