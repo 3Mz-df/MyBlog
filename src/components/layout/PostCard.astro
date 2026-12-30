@@ -116,7 +116,7 @@ const minutes = remarkPluginFrontmatter.minutes;
   <div
     class:list={[
       "post-card-content",
-      "pl-4 md:pl-9 pr-4 md:pr-2 pt-4 md:pt-7 pb-4 md:pb-7 relative flex flex-col h-full",
+      "pl-4 md:pl-9 pr-4 md:pr-2 pt-4 md:pt-7 pb-4 md:pb-7 flex flex-col h-full",
       {
         "w-full md:w-[calc(100%-52px-12px)]": !hasCover,
         "w-full md:w-[calc(100%-var(--coverWidth)-1.5rem)]": hasCover,
@@ -284,6 +284,37 @@ const minutes = remarkPluginFrontmatter.minutes;
 </div>
 
 <style define:vars={{ coverWidth, descriptionClampLines }}>
+  /* Stretch the title's native link to the card while keeping separate links above it. */
+  .post-card-wrapper {
+    isolation: isolate;
+  }
+
+  .post-card-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .post-card-title:focus-visible {
+    outline: none;
+  }
+
+  .post-card-title:focus-visible::after {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .post-card-content :global(a[href]):not(.post-card-title) {
+    position: relative;
+    z-index: 2;
+  }
+
+  .post-card-image,
+  .post-card-enter-btn {
+    z-index: 2;
+  }
+
   .description-clamped {
     display: -webkit-box;
     -webkit-box-orient: vertical;
